@@ -277,7 +277,7 @@ def generate_voice_briefing(insight_text: str) -> str | None:
         return None
 
 def main() -> int:
-    log("🧠 insight engine starting", {"supabase": bool(SUPABASE_URL and SERVICE_KEY), "gemini": bool(GEMINI_KEY)})
+    log("🧠 insight engine starting", supabase=bool(SUPABASE_URL and SERVICE_KEY), gemini=bool(GEMINI_KEY))
 
     if not (SUPABASE_URL and SERVICE_KEY):
         log("⚠️  Supabase secrets not configured — cannot read real data. Nothing simulated.")
@@ -292,10 +292,10 @@ def main() -> int:
         return 0
 
     stats = compute_stats(leads, clients, orders)
-    log("real stats:", json.dumps(stats, ensure_ascii=False))
+    log("real stats:", stats=json.dumps(stats, ensure_ascii=False))
 
     learning = recall_learning()
-    log("agent learning:", json.dumps(learning, ensure_ascii=False) if learning else "none yet (cold start)")
+    log("agent learning:", learning=json.dumps(learning, ensure_ascii=False) if learning else "none yet (cold start)")
 
     if stats["total_leads"] == 0 and stats["active_clients"] == 0:
         log("Database has no real business data yet — insight will note that factually.")
