@@ -28,7 +28,6 @@ jobs:
       - name: Install
         run: npm ci
 
-
       - name: Enforce Vercel Hobby serverless function limit
         run: node scripts/check-vercel-function-count.mjs
 
