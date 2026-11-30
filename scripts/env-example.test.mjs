@@ -14,7 +14,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /** Vars read via GitHub Actions secrets/vars only — never declared in dotenv templates. */
-const CI_ONLY = new Set(["GITHUB_TOKEN", "SUPABASE_ACCESS_TOKEN"]);
+const CI_ONLY = new Set([
+  "ENV_LABEL",
+  "GITHUB_OUTPUT",
+  "GITHUB_TOKEN",
+  "PR_LABELS",
+  "PR_OPEN",
+  "SUPABASE_ACCESS_TOKEN",
+]);
 
 /**
  * Vars injected by the hosting platform at runtime (Vercel / v0). They are not
@@ -122,7 +129,11 @@ describe(".env.example completeness (audit item 07)", () => {
     const referenced = scanSource();
     const declared = declaredInExample();
     const missing = referenced.filter(
-      (name) => !declared.has(name) && !CI_ONLY.has(name) && !PLATFORM_INJECTED.has(name) && !PENDING.includes(name),
+      (name) =>
+        !declared.has(name) &&
+        !CI_ONLY.has(name) &&
+        !PLATFORM_INJECTED.has(name) &&
+        !PENDING.includes(name),
     );
     expect(
       missing,
@@ -142,8 +153,14 @@ describe(".env.example completeness (audit item 07)", () => {
     const declared = declaredInExample();
     const referenced = scanSource();
     const stale = PENDING.filter((name) => declared.has(name));
-    expect(stale, "PENDING lists vars that .env.example already declares — remove them from PENDING.").toEqual([]);
+    expect(
+      stale,
+      "PENDING lists vars that .env.example already declares — remove them from PENDING.",
+    ).toEqual([]);
     const ghost = PENDING.filter((name) => !referenced.includes(name));
-    expect(ghost, "PENDING lists vars no longer read in source — remove them from PENDING.").toEqual([]);
+    expect(
+      ghost,
+      "PENDING lists vars no longer read in source — remove them from PENDING.",
+    ).toEqual([]);
   });
 });
