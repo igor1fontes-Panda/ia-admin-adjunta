@@ -28,6 +28,15 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Temporary formatter diagnostic for PR 174
+        if: github.event.pull_request.number == 174
+        run: |
+          npx prettier --write .codex/AGENTS.md scripts/neon-read-replica-smoke.mjs scripts/preview-environment-controller.mjs scripts/env-example.test.mjs tests/auth/admin-identity.test.ts tests/ecc-reference/corpus.test.ts tests/preview-environment-controller.test.ts
+          for file in .codex/AGENTS.md scripts/neon-read-replica-smoke.mjs scripts/preview-environment-controller.mjs scripts/env-example.test.mjs tests/auth/admin-identity.test.ts tests/ecc-reference/corpus.test.ts tests/preview-environment-controller.test.ts; do
+            echo "=== FORMATTED FILE: $file ==="
+            cat "$file"
+          done
+
       - name: Enforce Vercel Hobby serverless function limit
         run: node scripts/check-vercel-function-count.mjs
 
