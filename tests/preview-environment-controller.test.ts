@@ -31,12 +31,10 @@ describe("preview environment controller", () => {
   });
 
   it("rejects malformed labels and non-boolean lifecycle state", () => {
-    expect(() =>
-      calculatePreviewActions({ envLabel, labels: ["deploy", 1], open: true }),
-    ).toThrow("labels must be a JSON array of strings");
-    expect(() =>
-      calculatePreviewActions({ envLabel, labels: [], open: "true" }),
-    ).toThrow("open must be a boolean");
+    expect(() => calculatePreviewActions({ envLabel, labels: ["deploy", 1], open: true })).toThrow(
+      "labels must be a JSON array of strings",
+    );
+    expect(() => calculatePreviewActions({ envLabel, labels: [], open: "true" })).toThrow("open must be a boolean");
   });
 
   it("rejects ambiguous duplicate mappings", () => {
