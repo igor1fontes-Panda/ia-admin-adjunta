@@ -28,6 +28,16 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Temporary Prettier output capture for PR 175
+        if: github.event.pull_request.number == 175
+        run: |
+          npx prettier --write .codex/AGENTS.md scripts/neon-read-replica-smoke.mjs scripts/preview-environment-controller.mjs scripts/env-example.test.mjs tests/auth/admin-identity.test.ts tests/ecc-reference/corpus.test.ts tests/preview-environment-controller.test.ts
+          for file in .codex/AGENTS.md scripts/neon-read-replica-smoke.mjs scripts/preview-environment-controller.mjs scripts/env-example.test.mjs tests/auth/admin-identity.test.ts tests/ecc-reference/corpus.test.ts tests/preview-environment-controller.test.ts; do
+            echo "=== PRETTIER OUTPUT: $file ==="
+            cat "$file"
+          done
+
+
       - name: Enforce Vercel Hobby serverless function limit
         run: node scripts/check-vercel-function-count.mjs
 
