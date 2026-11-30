@@ -11,11 +11,9 @@ on:
       - unlabeled
   workflow_dispatch:
 
+# The controller computes outputs locally and does not call GitHub write APIs.
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
-  deployments: write
 
 concurrency:
   group: preview-environment-${{ github.event.pull_request.number || github.ref }}
