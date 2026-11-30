@@ -23,10 +23,7 @@ describe("Better Auth administrator identity regression contract", () => {
   it("allows the configured administrator to use email sign-in", () => {
     const res = response();
     expect(
-      enforceAdminIdentity(
-        request("/api/auth/sign-in/email", { email: ADMIN_EMAIL.toUpperCase() }),
-        res as never,
-      ),
+      enforceAdminIdentity(request("/api/auth/sign-in/email", { email: ADMIN_EMAIL.toUpperCase() }), res as never),
     ).toBeNull();
     expect(res.status).not.toHaveBeenCalled();
   });
@@ -60,10 +57,7 @@ describe("Better Auth administrator identity regression contract", () => {
   it("rejects attempts to change the administrator identity", () => {
     const res = response();
     expect(
-      enforceAdminIdentity(
-        request("/api/auth/update-user", { newEmail: "other@example.com" }),
-        res as never,
-      ),
+      enforceAdminIdentity(request("/api/auth/update-user", { newEmail: "other@example.com" }), res as never),
     ).toBe(res);
     expect(res.status).toHaveBeenCalledWith(403);
   });
