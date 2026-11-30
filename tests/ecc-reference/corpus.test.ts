@@ -49,23 +49,17 @@ describe("ECC engineering reference corpus", () => {
     const fixture = readFixture("stale-pr-review-thread-reopen-flow");
 
     expect(
-      fixture.cases.every(
-        (item: { expected: { mayAutoMerge: boolean } }) =>
-          item.expected.mayAutoMerge === false,
-      ),
+      fixture.cases.every((item: { expected: { mayAutoMerge: boolean } }) => item.expected.mayAutoMerge === false),
     ).toBe(true);
   });
 
   it("keeps harness compatibility explicitly unverified", () => {
     const fixture = readFixture("harness-compatibility");
 
-    expect(fixture.compatibilityStatus).toBe(
-      "unverified-until-live-adapter-tests",
-    );
+    expect(fixture.compatibilityStatus).toBe("unverified-until-live-adapter-tests");
     expect(
       fixture.cases.every(
-        (item: { expected: { compatibility: string } }) =>
-          item.expected.compatibility === "unverified",
+        (item: { expected: { compatibility: string } }) => item.expected.compatibility === "unverified",
       ),
     ).toBe(true);
   });
@@ -84,13 +78,7 @@ describe("ECC engineering reference corpus", () => {
   it("labels CI log examples as synthetic dry runs", () => {
     const fixture = readFixture("ci-failure-modes");
 
-    expect(fixture.provenance).toBe(
-      "synthetic-dry-run-fixtures-not-captured-logs",
-    );
-    expect(
-      fixture.cases.every((item: { syntheticLog: string }) =>
-        Boolean(item.syntheticLog),
-      ),
-    ).toBe(true);
+    expect(fixture.provenance).toBe("synthetic-dry-run-fixtures-not-captured-logs");
+    expect(fixture.cases.every((item: { syntheticLog: string }) => Boolean(item.syntheticLog))).toBe(true);
   });
 });

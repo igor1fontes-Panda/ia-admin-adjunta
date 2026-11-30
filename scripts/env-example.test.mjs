@@ -14,7 +14,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /** Vars read via GitHub Actions secrets/vars only — never declared in dotenv templates. */
-const CI_ONLY = new Set(["GITHUB_TOKEN", "SUPABASE_ACCESS_TOKEN"]);
+const CI_ONLY = new Set([
+  "ENV_LABEL",
+  "GITHUB_OUTPUT",
+  "GITHUB_TOKEN",
+  "PR_LABELS",
+  "PR_OPEN",
+  "SUPABASE_ACCESS_TOKEN",
+]);
 
 /**
  * Vars injected by the hosting platform at runtime (Vercel / v0). They are not

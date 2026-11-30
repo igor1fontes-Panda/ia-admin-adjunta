@@ -45,21 +45,11 @@ export function calculatePreviewActions({ envLabel, labels, open }) {
     requiredLabels.add(label);
   }
 
-  const labelsEnv = Object.fromEntries(
-    entries.map(([environment, label]) => [label, environment]),
-  );
-  const deploy = open
-    ? entries
-        .filter(([, label]) => labels.includes(label))
-        .map(([environment]) => environment)
-    : [];
+  const labelsEnv = Object.fromEntries(entries.map(([environment, label]) => [label, environment]));
+  const deploy = open ? entries.filter(([, label]) => labels.includes(label)).map(([environment]) => environment) : [];
   const destroy = open
-    ? entries
-        .filter(([, label]) => !labels.includes(label))
-        .map(([environment]) => environment)
-    : entries
-        .filter(([, label]) => labels.includes(label))
-        .map(([environment]) => environment);
+    ? entries.filter(([, label]) => !labels.includes(label)).map(([environment]) => environment)
+    : entries.filter(([, label]) => labels.includes(label)).map(([environment]) => environment);
 
   return {
     labels_env: JSON.stringify(labelsEnv),
@@ -68,10 +58,7 @@ export function calculatePreviewActions({ envLabel, labels, open }) {
   };
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const fs = await import("node:fs");
   const rawOpen = process.env.PR_OPEN;
   if (!["true", "false"].includes(rawOpen)) {
