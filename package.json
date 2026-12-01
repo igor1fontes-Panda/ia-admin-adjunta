@@ -41,7 +41,7 @@
     "esbuild": "^0.25.12"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "^1.7.5",
+    "@better-auth/drizzle-adapter": "^1.7.29",
     "@clerk/backend": "^3.18.1",
     "@clerk/react": "^6.19.7",
     "@google/genai": "^3.6.1",
@@ -58,7 +58,7 @@
     "lucide-react": "^1.47.0",
     "next": "^16.3.5",
     "pg": "^8.23.0",
-    "postcss": "^8.4.40",
+    "postcss": "^8.5.34",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router-dom": "^7.18.4",
