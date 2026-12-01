@@ -11,7 +11,7 @@ Plataforma web de administração e operações assistidas por IA. O repositóri
 - Existem scripts e workflows GitHub Actions para tarefas automatizadas.
 - A árvore actual contém componentes de autenticação Better Auth e integração Clerk, bem como código de dados associado a Neon/Drizzle e componentes Supabase legados.
 - A CI da branch `main` passou na execução consultada em 30/11/2026.
-- O deployment Vercel consultado estava em estado `READY`; isto não constitui, por si só, validação funcional de todos os fluxos.
+- O deployment Vercel consultado estava em estado `READY`; isso não constitui, por si só, validação funcional de todos os fluxos.
 
 ## Identidade e persistência — decisão pendente
 
@@ -37,5 +37,7 @@ Este README descreve a estrutura observada, não certifica prontidão comercial.
 - Tratar dados de clientes e leads como informação sensível.
 
 ---
-FONTES AI — Technology & Innovation Portfolio 2026  
+
+FONTES AI — Technology & Innovation Portfolio 2026
+
 **Tecnologia. Inteligência. Engenharia. Execução.**
