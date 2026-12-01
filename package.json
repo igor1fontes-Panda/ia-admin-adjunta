@@ -41,7 +41,7 @@
     "esbuild": "^0.25.12"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "^1.7.5",
+    "@better-auth/drizzle-adapter": "^1.7.29",
     "@clerk/backend": "^3.18.1",
     "@clerk/react": "^6.19.5",
     "@google/genai": "^3.6.1",
