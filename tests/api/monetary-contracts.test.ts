@@ -10,7 +10,10 @@ const mocks = vi.hoisted(() => {
   const schema = {
     clients: { id: "clients.id", created_at: "clients.created_at" },
     orders: { id: "orders.id", created_at: "orders.created_at" },
-    deliveryStatus: { id: "deliveryStatus.id", created_at: "deliveryStatus.created_at" },
+    deliveryStatus: {
+      id: "deliveryStatus.id",
+      created_at: "deliveryStatus.created_at",
+    },
   };
   const rowsFor = (table: unknown) => {
     if (table === schema.clients) return state.clients;
@@ -29,7 +32,11 @@ const mocks = vi.hoisted(() => {
     insert: (table: unknown) => ({
       values: (value: Row) => {
         const collection = rowsFor(table);
-        const row = { id: `test-${collection.length + 1}`, created_at: "2026-12-08T00:00:00.000Z", ...value };
+        const row = {
+          id: `test-${collection.length + 1}`,
+          created_at: "2026-12-08T00:00:00.000Z",
+          ...value,
+        };
         if (table === schema.deliveryStatus) {
           collection.push(row);
           return Promise.resolve(row);
@@ -167,7 +174,10 @@ describe("monetary API endpoint contracts", () => {
     });
     const res = makeResponse();
 
-    await clientsHandler(makeRequest("PATCH", { plan: "professional" }, { id: "client-patch" }), res);
+    await clientsHandler(
+      makeRequest("PATCH", { plan: "professional" }, { id: "client-patch" }),
+      res,
+    );
 
     expect(res.statusCode).toBe(200);
     expect((res.body as { mrr: unknown }).mrr).toBe(2916);
@@ -259,7 +269,10 @@ describe("monetary API endpoint contracts", () => {
     });
     const res = makeResponse();
 
-    await ordersHandler(makeRequest("PATCH", { status: "refunded" }, { id: "order-refund" }), res);
+    await ordersHandler(
+      makeRequest("PATCH", { status: "refunded" }, { id: "order-refund" }),
+      res,
+    );
 
     expect(res.statusCode).toBe(200);
     expect((res.body as { status: string; amount: unknown }).status).toBe("refunded");
