@@ -5,7 +5,7 @@
  */
 export function toMoneyNumber(value: string | number): number {
   const raw = typeof value === "number" ? String(value) : value;
-  const match = /^(0|[1-9]\\d{0,9})(?:\\.(\\d{1,2}))?$/.exec(raw);
+  const match = /^(0|[1-9]\d{0,9})(?:\.(\d{1,2}))?$/.exec(raw);
   if (!match) throw new TypeError("Invalid NUMERIC(12,2) money value: " + raw);
 
   const whole = match[1];
