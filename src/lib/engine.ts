@@ -3,6 +3,7 @@ import type {
   Client,
   Lead,
   Metric,
+  MoneyAmount,
   Order,
   ProductPackEvidence,
   ProductPackRisk,
@@ -157,7 +158,7 @@ export type DeliveryRow = {
   client_name: string;
   pack: string;
   method: string;
-  amount: number;
+  amount: MoneyAmount;
   qa_status: "pending" | "passed" | "failed";
   checks: Record<string, boolean>;
   notes: string | null;

@@ -10,7 +10,7 @@
  * serverless functions cannot push like Supabase Realtime did, so the
  * dashboard refreshes itself and shows a live/offline connection state.
  */
-import type { Activity, Client, Lead, Metric, Order } from "../types";
+import type { Activity, Client, Lead, Metric, MoneyAmount, Order } from "../types";
 import { computeMetrics } from "./engine";
 import { AUTH_BASE } from "./auth-client";
 import { CLERK_ENABLED, getClerkToken } from "./clerk-bridge";
@@ -115,7 +115,7 @@ export async function fetchOrders(): Promise<Order[]> {
 export async function createOrder(input: {
   client_id: string | null;
   client_name: string;
-  amount: number;
+  amount: MoneyAmount;
   method: string;
 }): Promise<Order> {
   return api<Order>("/orders", { method: "POST", body: JSON.stringify(input) });

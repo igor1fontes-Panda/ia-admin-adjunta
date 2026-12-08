@@ -1,3 +1,5 @@
+export type MoneyAmount = number;
+
 export type Lead = {
   id: string;
   company: string;
@@ -16,7 +18,7 @@ export type Client = {
   name: string;
   email: string;
   plan: "starter" | "professional" | "enterprise";
-  mrr: number;
+  mrr: MoneyAmount;
   status: "active" | "trialing" | "churned";
   created_at: string;
 };
@@ -25,7 +27,7 @@ export type Order = {
   id: string;
   client_id: string | null;
   client_name: string;
-  amount: number;
+  amount: MoneyAmount;
   currency: string;
   method: string;
   status: "pending" | "paid" | "refunded";
