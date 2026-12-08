@@ -142,6 +142,38 @@ describe("monetary API endpoint contracts", () => {
     expect(typeof (res.body as Array<{ mrr: unknown }>)[0].mrr).toBe("number");
   });
 
+  it("returns a numeric MRR from client POST", async () => {
+    const res = makeResponse();
+
+    await clientsHandler(
+      makeRequest("POST", { name: "Acme", email: "billing@example.com", plan: "starter" }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect((res.body as { mrr: unknown }).mrr).toBe(1250);
+    expect(typeof (res.body as { mrr: unknown }).mrr).toBe("number");
+  });
+
+  it("returns a numeric MRR from client PATCH", async () => {
+    mocks.state.clients.push({
+      id: "client-patch",
+      name: "Acme",
+      email: "billing@example.com",
+      plan: "starter",
+      mrr: "1250.00",
+      status: "active",
+      created_at: "2026-12-08T00:00:00.000Z",
+    });
+    const res = makeResponse();
+
+    await clientsHandler(makeRequest("PATCH", { plan: "professional" }, { id: "client-patch" }), res);
+
+    expect(res.statusCode).toBe(200);
+    expect((res.body as { mrr: unknown }).mrr).toBe(2916);
+    expect(typeof (res.body as { mrr: unknown }).mrr).toBe("number");
+  });
+
   it("serializes orders.amount as a JSON number on GET", async () => {
     mocks.state.orders.push({
       id: "order-1",
