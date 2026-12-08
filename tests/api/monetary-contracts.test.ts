@@ -53,7 +53,9 @@ const mocks = vi.hoisted(() => {
       set: (patch: Row) => ({
         where: (condition: { column: unknown; value: unknown }) => ({
           returning: async () => {
-            const row = rowsFor(table).find((candidate) => candidate.id === condition.value);
+            const row = rowsFor(table).find(
+              (candidate) => candidate.id === condition.value,
+            );
             if (!row) return [];
             Object.assign(row, patch);
             return [row];
@@ -65,7 +67,11 @@ const mocks = vi.hoisted(() => {
   return { state, schema, db };
 });
 
-vi.mock("../../db", () => ({ db: mocks.db, readDb: mocks.db, isDbConfigured: true }));
+vi.mock("../../db", () => ({
+  db: mocks.db,
+  readDb: mocks.db,
+  isDbConfigured: true,
+}));
 vi.mock("../../db/schema", () => mocks.schema);
 vi.mock("../../server/auth", () => ({ auth: {} }));
 vi.mock("drizzle-orm", () => ({
@@ -115,7 +121,11 @@ function makeResponse() {
   };
 }
 
-function makeRequest(method: string, body: unknown = {}, query: Record<string, string> = {}) {
+function makeRequest(
+  method: string,
+  body: unknown = {},
+  query: Record<string, string> = {},
+) {
   return { method, body, query, headers: {} };
 }
 
@@ -153,7 +163,11 @@ describe("monetary API endpoint contracts", () => {
     const res = makeResponse();
 
     await clientsHandler(
-      makeRequest("POST", { name: "Acme", email: "billing@example.com", plan: "starter" }),
+      makeRequest("POST", {
+        name: "Acme",
+        email: "billing@example.com",
+        plan: "starter",
+      }),
       res,
     );
 
@@ -175,7 +189,11 @@ describe("monetary API endpoint contracts", () => {
     const res = makeResponse();
 
     await clientsHandler(
-      makeRequest("PATCH", { plan: "professional" }, { id: "client-patch" }),
+      makeRequest(
+        "PATCH",
+        { plan: "professional" },
+        { id: "client-patch" },
+      ),
       res,
     );
 
@@ -200,7 +218,9 @@ describe("monetary API endpoint contracts", () => {
 
     expect(res.statusCode).toBe(200);
     expect((res.body as Array<{ amount: unknown }>)[0].amount).toBe(2916.5);
-    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe("number");
+    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe(
+      "number",
+    );
   });
 
   it("serializes delivery_status.amount as a JSON number on GET", async () => {
@@ -216,7 +236,9 @@ describe("monetary API endpoint contracts", () => {
 
     expect(res.statusCode).toBe(200);
     expect((res.body as Array<{ amount: unknown }>)[0].amount).toBe(2916.5);
-    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe("number");
+    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe(
+      "number",
+    );
   });
 
   it("returns a numeric amount from order POST and mirrors the persisted amount to delivery", async () => {
@@ -275,7 +297,9 @@ describe("monetary API endpoint contracts", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect((res.body as { status: string; amount: unknown }).status).toBe("refunded");
+    expect((res.body as { status: string; amount: unknown }).status).toBe(
+      "refunded",
+    );
     expect((res.body as { amount: unknown }).amount).toBe(12500);
     expect(typeof (res.body as { amount: unknown }).amount).toBe("number");
   });
