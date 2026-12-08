@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",
-    "@clerk/backend": "^3.18.1",
+    "@clerk/backend": "^3.36.0",
     "@clerk/react": "^6.19.7",
     "@google/genai": "^3.7.0",
     "@neondatabase/serverless": "^1.1.0",
