@@ -8,6 +8,7 @@ import type { VercelRequest, VercelResponse } from "./lib/http";
 import { desc, eq } from "drizzle-orm";
 import { db, isDbConfigured, readDb } from "../db";
 import { deliveryStatus, orders } from "../db/schema";
+import { toMoneyNumber } from "./lib/money";
 import { auth } from "../server/auth";
 import {
   apiSchemas,
@@ -31,7 +32,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (req.method === "GET") {
       const rows = await readDb!.select().from(orders).orderBy(desc(orders.created_at)).limit(200);
-      return res.status(200).json(rows);
+      return res.status(200).json(rows.map((row) => ({ ...row, amount: toMoneyNumber(row.amount) })));
     }
 
     if (req.method === "POST") {
@@ -68,7 +69,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         method,
         amount: amount.toFixed(2),
       });
-      return res.status(201).json(row);
+      return res.status(201).json({ ...row, amount: toMoneyNumber(row.amount) });
     }
 
     if (req.method === "PATCH") {
@@ -81,7 +82,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       const [row] = await db.update(orders).set({ status }).where(eq(orders.id, id)).returning();
       if (!row) return res.status(404).json({ error: "Order not found." });
-      return res.status(200).json(row);
+      return res.status(200).json({ ...row, amount: toMoneyNumber(row.amount) });
     }
 
     return res.status(405).json({ error: "Method not allowed." });
