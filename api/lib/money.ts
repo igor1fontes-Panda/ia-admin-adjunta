@@ -1,7 +1,8 @@
 /**
  * Convert PostgreSQL/Drizzle NUMERIC(12,2) values into the JSON number
- * contract consumed by the dashboard. Validate decimal precision and range
- * before conversion so malformed or silently rounded values fail closed.
+ * contract consumed by the dashboard. These fields represent positive gross
+ * amounts (MRR, order value and delivery value); refunds are represented by
+ * order status, not a negative amount. Reject negative and malformed values.
  */
 export function toMoneyNumber(value: string | number): number {
   const raw = typeof value === "number" ? String(value) : value;
