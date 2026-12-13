@@ -241,7 +241,9 @@ describe("monetary API endpoint contracts", () => {
     );
   });
 
-  it("returns a numeric amount from order POST and mirrors the persisted amount to delivery", async () => {
+  it(
+    "returns a numeric amount from order POST and mirrors the persisted amount to delivery",
+    async () => {
     const res = makeResponse();
 
     await ordersHandler(
@@ -279,7 +281,9 @@ describe("monetary API endpoint contracts", () => {
     expect(mocks.state.deliveries).toHaveLength(0);
   });
 
-  it("keeps the original positive amount when an order is marked refunded", async () => {
+  it(
+    "keeps the original positive amount when an order is marked refunded",
+    async () => {
     mocks.state.orders.push({
       id: "order-refund",
       client_name: "Acme",
