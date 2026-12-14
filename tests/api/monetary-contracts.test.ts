@@ -241,9 +241,7 @@ describe("monetary API endpoint contracts", () => {
     );
   });
 
-  it(
-    "returns a numeric amount from order POST and mirrors the persisted amount to delivery",
-    async () => {
+  it("returns a numeric amount from order POST and mirrors the persisted amount to delivery", async () => {
       const res = makeResponse();
 
       await ordersHandler(
