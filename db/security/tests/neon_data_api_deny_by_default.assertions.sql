@@ -51,6 +51,27 @@ BEGIN
 
   IF EXISTS (
     SELECT 1
+    FROM information_schema.role_usage_grants
+    WHERE grantee IN ('PUBLIC', 'anonymous', 'authenticated')
+      AND object_schema = 'public'
+      AND object_type = 'SEQUENCE'
+  ) THEN
+    RAISE EXCEPTION 'Neon sequence grants contract failed: a Data API role retains sequence privileges';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM unnest(expected_tables) AS expected(table_name)
+    WHERE NOT has_table_privilege('neondb_owner', format('public.%I', expected.table_name), 'SELECT')
+       OR NOT has_table_privilege('neondb_owner', format('public.%I', expected.table_name), 'INSERT')
+       OR NOT has_table_privilege('neondb_owner', format('public.%I', expected.table_name), 'UPDATE')
+       OR NOT has_table_privilege('neondb_owner', format('public.%I', expected.table_name), 'DELETE')
+  ) THEN
+    RAISE EXCEPTION 'Neon application-owner contract failed: neondb_owner lost expected table access';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
     FROM pg_roles
     WHERE rolname IN ('anonymous', 'authenticated')
       AND rolbypassrls
