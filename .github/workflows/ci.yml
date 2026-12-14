@@ -28,6 +28,11 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Diagnostic Prettier formatting output
+        run: |
+          npx prettier --write tests/api/monetary-contracts.test.ts
+          git diff -- tests/api/monetary-contracts.test.ts
+
       - name: Enforce Vercel Hobby serverless function limit
         run: node scripts/check-vercel-function-count.mjs
 
