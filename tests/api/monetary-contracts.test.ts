@@ -221,9 +221,7 @@ describe("monetary API endpoint contracts", () => {
 
     expect(res.statusCode).toBe(200);
     expect((res.body as Array<{ amount: unknown }>)[0].amount).toBe(2916.5);
-    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe(
-      "number",
-    );
+    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe("number");
   });
 
   it("returns a numeric amount from order POST and mirrors the persisted amount to delivery", async () => {
