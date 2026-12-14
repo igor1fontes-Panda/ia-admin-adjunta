@@ -53,9 +53,7 @@ const mocks = vi.hoisted(() => {
       set: (patch: Row) => ({
         where: (condition: { column: unknown; value: unknown }) => ({
           returning: async () => {
-            const row = rowsFor(table).find(
-              (candidate) => candidate.id === condition.value,
-            );
+            const row = rowsFor(table).find((candidate) => candidate.id === condition.value);
             if (!row) return [];
             Object.assign(row, patch);
             return [row];
@@ -121,11 +119,7 @@ function makeResponse() {
   };
 }
 
-function makeRequest(
-  method: string,
-  body: unknown = {},
-  query: Record<string, string> = {},
-) {
+function makeRequest(method: string, body: unknown = {}, query: Record<string, string> = {}) {
   return { method, body, query, headers: {} };
 }
 
@@ -188,14 +182,7 @@ describe("monetary API endpoint contracts", () => {
     });
     const res = makeResponse();
 
-    await clientsHandler(
-      makeRequest(
-        "PATCH",
-        { plan: "professional" },
-        { id: "client-patch" },
-      ),
-      res,
-    );
+    await clientsHandler(makeRequest("PATCH", { plan: "professional" }, { id: "client-patch" }), res);
 
     expect(res.statusCode).toBe(200);
     expect((res.body as { mrr: unknown }).mrr).toBe(2916);
@@ -218,9 +205,7 @@ describe("monetary API endpoint contracts", () => {
 
     expect(res.statusCode).toBe(200);
     expect((res.body as Array<{ amount: unknown }>)[0].amount).toBe(2916.5);
-    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe(
-      "number",
-    );
+    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe("number");
   });
 
   it("serializes delivery_status.amount as a JSON number on GET", async () => {
@@ -236,33 +221,28 @@ describe("monetary API endpoint contracts", () => {
 
     expect(res.statusCode).toBe(200);
     expect((res.body as Array<{ amount: unknown }>)[0].amount).toBe(2916.5);
-    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe(
-      "number",
-    );
+    expect(typeof (res.body as Array<{ amount: unknown }>)[0].amount).toBe("number");
   });
 
-  it(
-    "returns a numeric amount from order POST and mirrors the persisted amount to delivery",
-    async () => {
-      const res = makeResponse();
+  it("returns a numeric amount from order POST and mirrors the persisted amount to delivery", async () => {
+    const res = makeResponse();
 
-      await ordersHandler(
-        makeRequest("POST", {
-          client_id: null,
-          client_name: "Walk-in",
-          amount: 12500,
-          method: "multicaixa",
-        }),
-        res,
-      );
+    await ordersHandler(
+      makeRequest("POST", {
+        client_id: null,
+        client_name: "Walk-in",
+        amount: 12500,
+        method: "multicaixa",
+      }),
+      res,
+    );
 
-      expect(res.statusCode).toBe(201);
-      expect((res.body as { amount: unknown }).amount).toBe(12500);
-      expect(typeof (res.body as { amount: unknown }).amount).toBe("number");
-      expect(mocks.state.orders[0].amount).toBe("12500.00");
-      expect(mocks.state.deliveries[0].amount).toBe("12500.00");
-    },
-  );
+    expect(res.statusCode).toBe(201);
+    expect((res.body as { amount: unknown }).amount).toBe(12500);
+    expect(typeof (res.body as { amount: unknown }).amount).toBe("number");
+    expect(mocks.state.orders[0].amount).toBe("12500.00");
+    expect(mocks.state.deliveries[0].amount).toBe("12500.00");
+  });
 
   it("rejects negative order amounts before any database write", async () => {
     const res = makeResponse();
@@ -282,31 +262,23 @@ describe("monetary API endpoint contracts", () => {
     expect(mocks.state.deliveries).toHaveLength(0);
   });
 
-  it(
-    "keeps the original positive amount when an order is marked refunded",
-    async () => {
-      mocks.state.orders.push({
-        id: "order-refund",
-        client_name: "Acme",
-        amount: "12500.00",
-        currency: "AOA",
-        status: "paid",
-        reference: "order-refund-ref",
-        created_at: "2026-12-08T00:00:00.000Z",
-      });
-      const res = makeResponse();
+  it("keeps the original positive amount when an order is marked refunded", async () => {
+    mocks.state.orders.push({
+      id: "order-refund",
+      client_name: "Acme",
+      amount: "12500.00",
+      currency: "AOA",
+      status: "paid",
+      reference: "order-refund-ref",
+      created_at: "2026-12-08T00:00:00.000Z",
+    });
+    const res = makeResponse();
 
-      await ordersHandler(
-        makeRequest("PATCH", { status: "refunded" }, { id: "order-refund" }),
-        res,
-      );
+    await ordersHandler(makeRequest("PATCH", { status: "refunded" }, { id: "order-refund" }), res);
 
-      expect(res.statusCode).toBe(200);
-      expect((res.body as { status: string; amount: unknown }).status).toBe(
-        "refunded",
-      );
-      expect((res.body as { amount: unknown }).amount).toBe(12500);
-      expect(typeof (res.body as { amount: unknown }).amount).toBe("number");
-    },
-  );
+    expect(res.statusCode).toBe(200);
+    expect((res.body as { status: string; amount: unknown }).status).toBe("refunded");
+    expect((res.body as { amount: unknown }).amount).toBe(12500);
+    expect(typeof (res.body as { amount: unknown }).amount).toBe("number");
+  });
 });
