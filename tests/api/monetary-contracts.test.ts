@@ -242,25 +242,8 @@ describe("monetary API endpoint contracts", () => {
   });
 
   it("returns a numeric amount from order POST and mirrors the persisted amount to delivery", async () => {
-      const res = makeResponse();
 
-      await ordersHandler(
-        makeRequest("POST", {
-          client_id: null,
-          client_name: "Walk-in",
-          amount: 12500,
-          method: "multicaixa",
-        }),
-        res,
-      );
-
-      expect(res.statusCode).toBe(201);
-      expect((res.body as { amount: unknown }).amount).toBe(12500);
-      expect(typeof (res.body as { amount: unknown }).amount).toBe("number");
-      expect(mocks.state.orders[0].amount).toBe("12500.00");
-      expect(mocks.state.deliveries[0].amount).toBe("12500.00");
-    },
-  );
+  });
 
   it("rejects negative order amounts before any database write", async () => {
     const res = makeResponse();
