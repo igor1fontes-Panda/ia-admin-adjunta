@@ -88,18 +88,16 @@ ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public
   REVOKE ALL ON SEQUENCES FROM PUBLIC, anonymous, authenticated;
 
-ALTER TABLE
-  public."account",
-  public.activity_log,
-  public.agent_memory,
-  public.clients,
-  public.delivery_status,
-  public.leads,
-  public.orders,
-  public.playing_with_neon,
-  public."session",
-  public."user",
-  public.verification
-ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."account" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.activity_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.agent_memory ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.clients ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.delivery_status ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.leads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.playing_with_neon ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."session" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."user" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public."verification" ENABLE ROW LEVEL SECURITY;
 
 COMMIT;
