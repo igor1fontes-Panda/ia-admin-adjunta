@@ -14,6 +14,10 @@ The current application data layer uses same-origin `/api/*` routes and server-s
 - Do not enable FORCE ROW LEVEL SECURITY. The server-side owner connection must retain its existing owner/bypass behavior.
 - Do not modify the `neon_auth` schema, identities, sessions, credentials, Data API service settings, or production data.
 
+## Execution boundary
+
+These SQL files are review artifacts only. They are not wired into `db:push`, Drizzle migrations, GitHub Actions, or deployment workflows; no automatic process applies them.
+
 ## Files
 
 - `neon_data_api_deny_by_default.sql`: candidate transactional patch with preflight guards.
