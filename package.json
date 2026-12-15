@@ -43,7 +43,7 @@
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",
     "@clerk/backend": "^3.36.0",
-    "@clerk/react": "^6.19.7",
+    "@clerk/react": "^6.22.1",
     "@google/genai": "^3.7.0",
     "@neondatabase/serverless": "^1.1.0",
     "@supabase/server": "^1.10.0",
