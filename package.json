@@ -43,7 +43,7 @@
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",
     "@clerk/backend": "^3.36.0",
-    "@clerk/react": "^6.19.7",
+    "@clerk/react": "^6.22.1",
     "@google/genai": "^3.7.0",
     "@neondatabase/serverless": "^1.1.0",
     "@supabase/server": "^1.10.0",
@@ -74,7 +74,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
-    "@types/node": "^26.6.2",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
