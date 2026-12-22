@@ -61,7 +61,7 @@
     "postcss": "^8.5.35",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "recharts": "^3.11.3",
     "stripe": "^23.4.0",
     "tailwindcss": "^4.3.5",
