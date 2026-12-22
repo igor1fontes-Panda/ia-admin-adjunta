@@ -56,7 +56,7 @@
     "drizzle-orm": "^0.45.2",
     "framer-motion": "^15.0.1",
     "lucide-react": "^1.47.0",
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "pg": "^8.23.0",
     "postcss": "^8.5.35",
     "react": "^19.3.0",
