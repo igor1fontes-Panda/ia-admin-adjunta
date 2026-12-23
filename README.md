@@ -10,12 +10,13 @@ Plataforma web de administração e operações assistidas por IA. O repositóri
 - Áreas de negócio incluem leads, clientes, encomendas, actividade e operações.
 - Existem scripts e workflows GitHub Actions para tarefas automatizadas.
 - A árvore actual contém componentes de autenticação Better Auth e integração Clerk, bem como código de dados associado a Neon/Drizzle e componentes Supabase legados.
-- A CI da branch `main` passou na execução consultada em 30/11/2026.
-- O deployment Vercel consultado estava em estado `READY`; isso não constitui, por si só, validação funcional de todos os fluxos.
+- A CI da branch `main` está verde (verificação de 22/12/2026): lint, testes e build passam. Em verificação local, os 186 testes passam e o build Vite conclui.
+- O check `Supabase Preview` continua a falhar: as migrations remotas do projecto Supabase não existem em `supabase/migrations` (o repositório só tem as migrations 0001 a 0006). É preciso reconciliar com a base remota.
+- O deployment Vercel está em estado `READY`; isso não constitui, por si só, validação funcional de todos os fluxos.
 
 ## Identidade e persistência — decisão pendente
 
-A autoridade definitiva de identidade e a separação entre dados de identidade e dados de negócio ainda exigem reconciliação técnica. A PR #165 propõe Neon Managed Auth/JWT/JWKS, mas não está aprovada para integração directa.
+A autoridade definitiva de identidade e a separação entre dados de identidade e dados de negócio ainda exigem reconciliação técnica. A PR #165 (unificação de autenticação com Neon Managed Auth/JWT/JWKS) foi fechada sem merge em 01/12/2026.
 
 - PR de referência: [#165 — auth unification](https://github.com/igor1fontes-Panda/ia-admin-adjunta/pull/165)
 - Não assumir que Better Auth, Clerk, Neon ou Supabase são intercambiáveis.
