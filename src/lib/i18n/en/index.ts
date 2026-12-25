@@ -21,6 +21,7 @@ import { setup } from "./setup";
 import { leadForm } from "./leadForm";
 import { pay } from "./pay";
 import { dash } from "./dash";
+import { pwa } from "./pwa";
 
 export const en: Dict = {
   nav,
@@ -41,4 +42,5 @@ export const en: Dict = {
   leadForm,
   pay,
   dash,
+  pwa,
 };
