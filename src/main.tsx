@@ -9,9 +9,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   </React.StrictMode>,
 );
 
-// Installable app: register the service worker in production builds only, so
-// development keeps working without a cache in front of it.
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+// Installable app: register the service worker on real deployments only. A
+// plain http dev server never gets it, so development has no cache in front.
+if ("serviceWorker" in navigator && window.location.protocol === "https:") {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch((error) => {
       console.warn("Service worker registration failed", error);

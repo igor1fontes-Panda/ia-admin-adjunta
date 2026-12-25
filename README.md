@@ -14,7 +14,7 @@ Plataforma web de administração e operações assistidas por IA. O repositóri
 - A árvore actual contém componentes de autenticação Better Auth e integração Clerk, bem como código de dados associado a Neon/Drizzle e componentes Supabase legados.
 - A CI da branch `main` está verde (verificação de 22/12/2026): lint, testes e build passam. Em verificação local, os 186 testes passam e o build Vite conclui.
 - O Supabase legado foi retirado do caminho principal: as migrations 0001 a 0006, os rascunhos de RLS e os scripts de reparação estão em `archive/supabase/` (ver o README dessa pasta). Nada em `src/` ou `api/` usa Supabase; a app corre em Neon + Drizzle.
-- A app é uma PWA instalável: `vite-plugin-pwa` gera `manifest.webmanifest`, ícones 192/512 e um service worker que faz precache do build e nunca responde por `/api/`. O botão "Instalar app" aparece no canto inferior quando o browser o permite.
+- A app é uma PWA instalável, sem dependências novas: `public/manifest.webmanifest`, `public/sw.js` e os ícones gerados por `scripts/generate-pwa-icons.py` são servidos tal como estão. O service worker guarda a shell e os assets, e nunca responde por `/api/`. O botão "Instalar app" aparece no canto inferior quando o browser o permite.
 - O deployment Vercel está em estado `READY`; isso não constitui, por si só, validação funcional de todos os fluxos.
 
 ## Identidade e persistência — decisão pendente
