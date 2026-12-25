@@ -1,5 +1,7 @@
 # IA Admin Adjunta
 
+> Estado (25/12/2026): CI verde em 22/12/2026 (186 testes e build Vite passam). Continua pendente reconciliar as migrations remotas do Supabase. Instalação em Android: PWA pelo Chrome.
+
 **FONTES AI — Enterprise AI & Automation**
 
 Plataforma web de administração e operações assistidas por IA. O repositório contém uma aplicação Vite/React/TypeScript, módulos de gestão e scripts/workflows associados a agentes operacionais.
