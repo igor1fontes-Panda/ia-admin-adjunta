@@ -46,9 +46,13 @@ step "Production build (exact hosting command)"
 node node_modules/vite/bin/vite.js build >/dev/null 2>&1 && ok "vite build succeeded" || bad "build failed"
 [ -f dist/index.html ] && ok "dist/index.html exists" || bad "no dist output"
 
-step "Public DB config baked into bundle (static hosting cannot inline env)"
-grep -q "supabase.co" dist/assets/*.js 2>/dev/null &&
-  ok "Supabase URL present in bundle" || bad "DB config missing from bundle — app would show setup checklist"
+step "Installable app artifacts (PWA manifest + service worker)"
+[ -f dist/manifest.webmanifest ] && ok "dist/manifest.webmanifest exists" || bad "no PWA manifest in build"
+[ -f dist/sw.js ] && ok "dist/sw.js exists" || bad "no service worker in build"
+grep -q "manifest.webmanifest" dist/index.html 2>/dev/null &&
+  ok "index.html links the manifest" || bad "index.html does not link the manifest"
+[ -f dist/icons/icon-192.png ] && [ -f dist/icons/icon-512.png ] &&
+  ok "192 and 512 icons present" || bad "PWA icons missing"
 
 step "Autonomous bots runnable"
 node --check scripts/bot-lib.mjs 2>/dev/null && ok "bot-lib.mjs syntax" || bad "bot-lib.mjs broken"
@@ -60,14 +64,10 @@ if [ "$1" = "--live" ]; then
   step "Production site ($PROD_URL)"
   code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$PROD_URL/") || code=000
   [ "$code" = "200" ] && ok "site returns HTTP 200" || bad "site returned HTTP $code"
-  asset=$(curl -s --max-time 20 "$PROD_URL/" | grep -o '/assets/index-[^"]*\.js' | head -1 || true)
-  if [ -n "$asset" ]; then
-    ok "bundle asset: $asset"
-    curl -s --max-time 30 "$PROD_URL$asset" | grep -q "supabase.co" &&
-      ok "live bundle contains DB config" || bad "live bundle missing DB config — redeploy needed"
-  else
-    bad "no bundle asset referenced in production HTML"
-  fi
+  mcode=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$PROD_URL/manifest.webmanifest") || mcode=000
+  [ "$mcode" = "200" ] && ok "live manifest returns 200" || bad "live manifest returned HTTP $mcode"
+  scode=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$PROD_URL/sw.js") || scode=000
+  [ "$scode" = "200" ] && ok "live service worker returns 200" || bad "live service worker returned HTTP $scode"
 fi
 
 printf '\n'

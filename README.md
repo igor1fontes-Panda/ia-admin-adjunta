@@ -1,6 +1,6 @@
 # IA Admin Adjunta
 
-> Estado (25/12/2026): CI verde em 22/12/2026 (186 testes e build Vite passam). Continua pendente reconciliar as migrations remotas do Supabase. Instalação em Android: PWA pelo Chrome.
+> Estado (25/12/2026): CI verde (186 testes e build Vite passam). O Supabase legado foi arquivado e o check que falhava deixou de existir. A app é agora instalável (PWA) no Chrome Android e no desktop.
 
 **FONTES AI — Enterprise AI & Automation**
 
@@ -13,7 +13,8 @@ Plataforma web de administração e operações assistidas por IA. O repositóri
 - Existem scripts e workflows GitHub Actions para tarefas automatizadas.
 - A árvore actual contém componentes de autenticação Better Auth e integração Clerk, bem como código de dados associado a Neon/Drizzle e componentes Supabase legados.
 - A CI da branch `main` está verde (verificação de 22/12/2026): lint, testes e build passam. Em verificação local, os 186 testes passam e o build Vite conclui.
-- O check `Supabase Preview` continua a falhar: as migrations remotas do projecto Supabase não existem em `supabase/migrations` (o repositório só tem as migrations 0001 a 0006). É preciso reconciliar com a base remota.
+- O Supabase legado foi retirado do caminho principal: as migrations 0001 a 0006, os rascunhos de RLS e os scripts de reparação estão em `archive/supabase/` (ver o README dessa pasta). Nada em `src/` ou `api/` usa Supabase; a app corre em Neon + Drizzle.
+- A app é uma PWA instalável: `vite-plugin-pwa` gera `manifest.webmanifest`, ícones 192/512 e um service worker que faz precache do build e nunca responde por `/api/`. O botão "Instalar app" aparece no canto inferior quando o browser o permite.
 - O deployment Vercel está em estado `READY`; isso não constitui, por si só, validação funcional de todos os fluxos.
 
 ## Identidade e persistência — decisão pendente

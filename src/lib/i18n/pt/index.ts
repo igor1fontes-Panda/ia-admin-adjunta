@@ -19,6 +19,7 @@ import { setup } from "./setup";
 import { leadForm } from "./leadForm";
 import { pay } from "./pay";
 import { dash } from "./dash";
+import { pwa } from "./pwa";
 
 export const pt = {
   nav,
@@ -39,6 +40,7 @@ export const pt = {
   leadForm,
   pay,
   dash,
+  pwa,
 } as const;
 
 /**

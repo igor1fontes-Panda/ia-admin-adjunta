@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { Header } from "./components/Header";
+import { InstallPwa } from "./components/InstallPwa";
 import { useSessionBridge, SessionProvider } from "./lib/clerk-bridge";
 import { PreferencesProvider } from "./lib/i18n";
 import { ADMIN_EMAIL } from "./lib/auth-client";
@@ -47,6 +48,7 @@ function AppFrame() {
     <div className={`app-shell ${pageTone} flex min-h-screen flex-col`}>
       <div className="anime-skyline" aria-hidden="true" />
       <Header />
+      <InstallPwa />
       <main className="relative z-10 flex-1">
         <Suspense fallback={<PageSpinner />}>
           <Routes>
