@@ -36,9 +36,6 @@
     "bot:insight": "python3 ai_engine.py",
     "db:read-replica-smoke": "node scripts/neon-read-replica-smoke.mjs"
   },
-  "overrides": {
-    "esbuild": "^0.25.12"
-  },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",
     "@clerk/backend": "^3.39.0",
@@ -89,7 +86,9 @@
     "supabase": "^3.7.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.70.0",
-    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "esbuild": "^0.25.12"
   }
 }
