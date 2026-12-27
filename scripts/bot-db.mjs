@@ -20,6 +20,8 @@ const SERVICE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERV
 export const log = (...args) => console.log(`[${new Date().toISOString()}]`, ...args);
 
 const sql = NEON_URL ? neon(NEON_URL) : null;
+// @neondatabase/serverless v1 only accepts sql.query(text, params) or a tagged template.
+const q = (text, params = []) => sql.query(text, params);
 const supabase = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
 
 export const neonReady = Boolean(sql);
@@ -37,8 +39,8 @@ export async function storeSelect(
     const cols = columns === "*" ? "*" : columns;
     const order = `order by ${orderBy} ${ascending ? "asc" : "desc"}`;
     const rows = eq
-      ? await sql(`select ${cols} from ${table} where ${eq.column} = $1 ${order} limit ${limit}`, [eq.value])
-      : await sql(`select ${cols} from ${table} ${order} limit ${limit}`);
+      ? await q(`select ${cols} from ${table} where ${eq.column} = $1 ${order} limit ${limit}`, [eq.value])
+      : await q(`select ${cols} from ${table} ${order} limit ${limit}`);
     return rows ?? [];
   }
   if (supabase) {
@@ -58,7 +60,7 @@ export async function storeInsert(table, row) {
     const values = Object.values(row);
     const placeholders = keys.map((_, i) => `$${i + 1}`).join(", ");
     const quoted = keys.map((k) => `"${k}"`).join(", ");
-    const inserted = await sql(`insert into ${table} (${quoted}) values (${placeholders}) returning *`, values);
+    const inserted = await q(`insert into ${table} (${quoted}) values (${placeholders}) returning *`, values);
     return inserted ?? [];
   }
   if (supabase) {
@@ -75,7 +77,7 @@ export async function storeUpdate(table, id, patch) {
     const keys = Object.keys(patch);
     if (keys.length === 0) return [];
     const sets = keys.map((k, i) => `"${k}" = $${i + 2}`).join(", ");
-    const updated = await sql(`update ${table} set ${sets} where id = $1 returning *`, [id, ...Object.values(patch)]);
+    const updated = await q(`update ${table} set ${sets} where id = $1 returning *`, [id, ...Object.values(patch)]);
     return updated ?? [];
   }
   if (supabase) {
@@ -90,7 +92,7 @@ export async function storeUpdate(table, id, patch) {
 export async function dbRemember(agent, key, value) {
   const updated_at = new Date().toISOString();
   if (sql) {
-    await sql(
+    await q(
       `insert into agent_memory (agent, key, value, updated_at)
        values ($1, $2, $3::jsonb, $4)
        on conflict (agent, key) do update set value = excluded.value, updated_at = excluded.updated_at`,

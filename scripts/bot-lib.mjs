@@ -185,7 +185,7 @@ async function execNeon(q) {
     }
     if (q._orderBy) text += ` order by "${q._orderBy}" ${q._ascending ? "asc" : "desc"}`;
     if (q._limit !== null) text += ` limit ${q._limit}`;
-    data = await neonSql(text, params);
+    data = await neonSql.query(text, params);
   } else if (q._mode === "insert" || q._mode === "upsert") {
     const rows = Array.isArray(q._payload) ? q._payload : [q._payload];
     if (rows.length === 0) return { data: [], error: null };
@@ -204,7 +204,7 @@ async function execNeon(q) {
       text += ` on conflict (agent, key) do update set value = excluded.value, updated_at = excluded.updated_at`;
     }
     text += ` returning *`;
-    data = await neonSql(text, params);
+    data = await neonSql.query(text, params);
   } else if (q._mode === "update") {
     const keys = Object.keys(q._payload);
     if (keys.length === 0) return { data: [], error: null };
@@ -219,7 +219,7 @@ async function execNeon(q) {
       text += ` "${col}" = $${params.length}`;
     }
     text += ` returning *`;
-    data = await neonSql(text, params);
+    data = await neonSql.query(text, params);
   } else {
     return { data: null, error: { message: `Unsupported mode ${q._mode}` } };
   }
