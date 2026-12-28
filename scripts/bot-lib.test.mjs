@@ -9,11 +9,17 @@ const { neonCaptures, neonReplies } = vi.hoisted(() => ({
 }));
 
 vi.mock("@neondatabase/serverless", () => ({
-  neon: () => async (text, params) => {
-    neonCaptures.push({ text, params });
-    const next = neonReplies.shift();
-    if (next instanceof Error) throw next;
-    return next ?? [];
+  // v1 returns a callable tagged-template function that also has .query(text, params).
+  neon: () => {
+    const run = async (text, params) => {
+      neonCaptures.push({ text, params });
+      const next = neonReplies.shift();
+      if (next instanceof Error) throw next;
+      return next ?? [];
+    };
+    const fn = (strings, ...values) => run(strings.join("?"), values);
+    fn.query = (text, params = []) => run(text, params);
+    return fn;
   },
 }));
 
