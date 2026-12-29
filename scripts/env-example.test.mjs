@@ -42,25 +42,7 @@ const PLATFORM_INJECTED = new Set([
  * INVARIANT: this list may only shrink; a length increase must fail review.
  * Empty this list once .env.example is refreshed (paste the reviewed template).
  */
-const PENDING = [
-  "AUTH_SECRET",
-  "BETTER_AUTH_URL",
-  "BOT_NAME",
-  "BRIEFING_BUCKET",
-  "CLERK_SECRET_KEY",
-  "HUME_BASE_URL",
-  "HUME_VOICE_NAME",
-  "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
-  "NODE_ENV",
-  "PORT",
-  "STRIPE_PRICE_ENTERPRISE",
-  "STRIPE_PRICE_PROFESSIONAL",
-  "STRIPE_PRICE_STARTER",
-  "SUPABASE_SERVICE_ROLE_KEY",
-  "SUPABASE_URL",
-  "VITE_CLERK_PUBLISHABLE_KEY",
-  "VITE_NEON_AUTH_URL",
-];
+const PENDING = [];
 
 const SCAN_DIRS = ["api", "src", "scripts", "server", "db"].filter(
   (dir) => existsSync(dir) && statSync(dir).isDirectory(),
@@ -142,7 +124,7 @@ describe(".env.example completeness (audit item 07)", () => {
       PENDING.length,
       "PENDING shrank or grew? It is a ratchet: entries may only be REMOVED (when the " +
         "corresponding var is declared in .env.example). Fix by deleting entries, not adding.",
-    ).toBe(17);
+    ).toBe(0);
   });
 
   it("has no PENDING entry that is already declared or no longer read (keeps the list honest)", () => {

@@ -1,6 +1,6 @@
 # IA Admin Adjunta
 
-> Estado (25/12/2026): CI verde (186 testes e build Vite passam). O Supabase legado foi arquivado e o check que falhava deixou de existir. A app é agora instalável (PWA) no Chrome Android e no desktop.
+> Estado (29/12/2026): CI verde (186 testes e build Vite passam). Auditoria técnica em `docs/AUDITORIA-2026-12-29.md`. O Supabase legado foi arquivado e o check que falhava deixou de existir. A app é agora instalável (PWA) no Chrome Android e no desktop.
 
 **FONTES AI — Enterprise AI & Automation**
 
