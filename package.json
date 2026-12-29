@@ -37,7 +37,7 @@
     "db:read-replica-smoke": "node scripts/neon-read-replica-smoke.mjs"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "^1.7.29",
+    "@better-auth/drizzle-adapter": "^1.7.32",
     "@clerk/backend": "^3.41.0",
     "@clerk/react": "^6.22.4",
     "@google/genai": "^3.12.0",
