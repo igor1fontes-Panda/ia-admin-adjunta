@@ -37,7 +37,7 @@
     "db:read-replica-smoke": "node scripts/neon-read-replica-smoke.mjs"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "^1.7.29",
+    "@better-auth/drizzle-adapter": "^1.7.32",
     "@clerk/backend": "^3.41.0",
     "@clerk/react": "^6.22.4",
     "@google/genai": "^3.12.0",
@@ -85,7 +85,7 @@
     "prettier": "^3.10.3",
     "supabase": "^3.7.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.70.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   },
   "overrides": {
