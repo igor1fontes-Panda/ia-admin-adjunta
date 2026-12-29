@@ -5,6 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/auth/(.*)", "destination": "/api/auth/better-auth" },
+    { "source": "/api/agents/memory", "destination": "/api/agents" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

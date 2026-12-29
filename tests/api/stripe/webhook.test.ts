@@ -5,107 +5,48 @@ const mocks = vi.hoisted(() => {
     orders: [] as Array<Record<string, any>>,
     deliveries: [] as Array<Record<string, any>>,
     activities: [] as Array<Record<string, any>>,
+    queries: [] as Array<{ text: string; params: unknown[] }>,
     reset: () => {},
   };
-  const schema = {
-    orders: { id: "orders.id", reference: "orders.reference" },
-    deliveryStatus: { id: "deliveryStatus.id", order_id: "deliveryStatus.order_id" },
-    activityLog: "activity_log",
-  };
-  let transactionQueue = Promise.resolve();
   state.reset = () => {
     state.orders.length = 0;
     state.deliveries.length = 0;
     state.activities.length = 0;
-    transactionQueue = Promise.resolve();
+    state.queries.length = 0;
   };
 
-  const tx = {
-    insert(table: unknown) {
-      return {
-        values(value: Record<string, any>) {
-          if (table === schema.orders) {
-            return {
-              onConflictDoNothing() {
-                return {
-                  returning: async () => {
-                    const existing = state.orders.find((row) => row.reference === value.reference);
-                    if (existing) return [];
-                    const row = { id: `order-${state.orders.length + 1}`, ...value };
-                    state.orders.push(row);
-                    return [{ id: row.id }];
-                  },
-                };
-              },
-            };
-          }
-          if (table === schema.deliveryStatus) {
-            state.deliveries.push(value);
-            return Promise.resolve();
-          }
-          if (table === schema.activityLog) {
-            state.activities.push(value);
-            return Promise.resolve();
-          }
-          throw new Error("Unexpected insert table");
-        },
-      };
-    },
-    select() {
-      return {
-        from(table: unknown) {
-          return {
-            where(condition: { column: unknown; value: unknown }) {
-              const query = {
-                for: () => query,
-                limit: async () => {
-                  if (table === schema.orders && condition.column === schema.orders.reference) {
-                    return state.orders.filter((row) => row.reference === condition.value).slice(0, 1);
-                  }
-                  if (table === schema.deliveryStatus && condition.column === schema.deliveryStatus.order_id) {
-                    return state.deliveries.filter((row) => row.order_id === condition.value).slice(0, 1);
-                  }
-                  return [];
-                },
-              };
-              return query;
-            },
-          };
-        },
-      };
-    },
-  };
-
-  const db = {
-    transaction: async (callback: (transaction: typeof tx) => Promise<unknown>) => {
-      const previous = transactionQueue;
-      let release!: () => void;
-      transactionQueue = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await previous;
-      try {
-        return await callback(tx);
-      } finally {
-        release();
+  // Emulates the single atomic SQL statement used by the webhook against
+  // the neon-http client: insert order, delivery row and sale activity once.
+  const sql = {
+    async query(text: string, params: unknown[] = []) {
+      state.queries.push({ text, params });
+      const [reference, customerName, amount] = params as [string, string, string];
+      let inserted = false;
+      let order = state.orders.find((row) => row.reference === reference);
+      if (!order) {
+        order = { id: `order-${state.orders.length + 1}`, reference, client_name: customerName, amount };
+        state.orders.push(order);
+        inserted = true;
       }
+      if (!state.deliveries.some((row) => row.order_id === order!.id)) {
+        state.deliveries.push({ order_id: order.id, client_name: customerName, amount, pack: "stripe" });
+      }
+      if (inserted) {
+        state.activities.push({ kind: "sale", message: params[4] });
+      }
+      return [{ id: order.id }];
     },
   };
 
   return {
     state,
-    schema,
-    db,
+    sql,
     constructEvent: vi.fn(),
     retrieveSetupIntent: vi.fn(),
   };
 });
 
-vi.mock("../../../db", () => ({ db: mocks.db, isDbConfigured: true }));
-vi.mock("../../../db/schema", () => mocks.schema);
-vi.mock("drizzle-orm", () => ({
-  eq: (column: unknown, value: unknown) => ({ column, value }),
-}));
+vi.mock("../../../db", () => ({ sql: mocks.sql, isDbConfigured: true }));
 vi.mock("stripe", () => ({
   default: class StripeMock {
     webhooks = { constructEvent: mocks.constructEvent };
@@ -183,9 +124,11 @@ describe("Stripe checkout webhook idempotency", () => {
     expect(mocks.state.orders).toHaveLength(1);
     expect(mocks.state.deliveries).toHaveLength(1);
     expect(mocks.state.activities).toHaveLength(1);
+    expect(mocks.state.queries).toHaveLength(2);
+    expect(mocks.state.queries[0].text).toContain("on conflict (reference) do nothing");
   });
 
-  it("keeps concurrent deliveries idempotent through serialized transactions", async () => {
+  it("keeps concurrent deliveries idempotent through one atomic SQL statement", async () => {
     const responses = [makeResponse(), makeResponse()];
 
     await Promise.all(responses.map((res) => handler(makeRequest(), res)));
@@ -208,5 +151,6 @@ describe("Stripe checkout webhook idempotency", () => {
     expect(mocks.state.orders).toHaveLength(0);
     expect(mocks.state.deliveries).toHaveLength(0);
     expect(mocks.state.activities).toHaveLength(0);
+    expect(mocks.state.queries).toHaveLength(0);
   });
 });

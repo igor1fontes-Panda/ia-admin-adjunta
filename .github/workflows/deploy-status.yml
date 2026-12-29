@@ -1,15 +1,17 @@
 name: Deploy Status
 
-# Post-deploy health verification. Checks the live Vercel production URL.
+# Post-deploy health verification. Checks the live production URL and the
+# /api/health endpoint.
 #
 # Handles Vercel "Deployment Protection" (SSO): when enabled, unauthenticated
 # requests get a 302 redirect to vercel.com/login. That is NOT a broken build —
 # so we treat "reachable + redirect to Vercel login" as alive, and only fail on
-# 5xx errors from the app itself or a missing root element on a direct 200.
+# 5xx errors from the app itself, a missing SPA root element on a direct 200,
+# or an /api/health response that reports ok=false.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "30 */6 * * 6" # every 6 hours
+    - cron: "30 */6 * * *" # every 6 hours
   workflow_run:
     workflows: ["Deploy to Vercel"]
     types: [completed]
@@ -18,9 +20,11 @@ jobs:
   health:
     runs-on: ubuntu-latest
     steps:
-      - name: Health-check site
+      - name: Health-check site and API
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
-          SITE_URL="https://project-orgt3.vercel.app"
+          SITE_URL="${SITE_URL:-https://project-orgt3.vercel.app}"
           echo "Checking $SITE_URL ..."
           code=$(curl -s -o /tmp/site.html -w "%{http_code}" --max-time 20 "$SITE_URL")
           echo "GET $SITE_URL → HTTP $code"
@@ -35,7 +39,7 @@ jobs:
           if [ "$code" -ge 300 ] && [ "$code" -lt 400 ]; then
             # Redirect (typically Vercel Deployment Protection → SSO login).
             # Site is alive; the SPA itself cannot be inspected unauthenticated.
-            echo "✅ Site alive (HTTP $code redirect — likely Vercel Deployment Protection)"
+            echo "::notice::Site alive (HTTP $code redirect — likely Vercel Deployment Protection)"
             exit 0
           fi
           # Direct 200: verify the SPA bundle really loads
@@ -43,5 +47,26 @@ jobs:
           if [ "$bundle_check" -eq 0 ]; then
             echo "::error::SPA root element missing — build may be broken"
             exit 1
+          fi
+
+          api_code=$(curl -s -o /tmp/health.json -w "%{http_code}" --max-time 20 "$SITE_URL/api/health")
+          echo "GET $SITE_URL/api/health → HTTP $api_code"
+          if [ "$api_code" -ge 500 ]; then
+            echo "::error::API health endpoint returned server errors (HTTP $api_code)"
+            exit 1
+          fi
+          if [ "$api_code" -eq 200 ]; then
+            if ! grep -q '"ok":true' /tmp/health.json; then
+              echo "::error::API health endpoint answered 200 but ok is not true"
+              cat /tmp/health.json
+              exit 1
+            fi
+            echo "✅ Site and API healthy (HTTP $code, API ok=true)"
+          elif [ "$api_code" -ge 300 ] && [ "$api_code" -lt 400 ]; then
+            echo "::notice::API reachable behind a redirect (HTTP $api_code — likely Deployment Protection)"
+          elif [ "$api_code" -eq 404 ]; then
+            echo "::warning::Site is up but /api/health returned 404 — this host does not run the serverless API (static hosting only)."
+          else
+            echo "::warning::API health endpoint returned HTTP $api_code"
           fi
           echo "✅ Site healthy (HTTP $code, SPA root present)"

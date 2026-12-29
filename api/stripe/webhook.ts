@@ -1,14 +1,12 @@
 /**
  * Stripe webhook — records paid orders in Neon Postgres (Drizzle).
  *
- * Paid checkouts create an order and register the pack for delivery QA.
- * The order row is locked while related records are written, making retries
- * idempotent and preventing partial writes when a transaction fails.
+ * Paid checkouts create an order and register the pack for delivery QA in a
+ * single atomic SQL statement (the neon-http driver has no interactive
+ * transactions). The unique reference makes retries idempotent.
  */
 import Stripe from "stripe";
-import { eq } from "drizzle-orm";
-import { db, isDbConfigured } from "../../db";
-import { activityLog, deliveryStatus, orders } from "../../db/schema";
+import { isDbConfigured, sql as neonClient } from "../../db";
 
 function stripeClient(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -55,7 +53,7 @@ export default async function handler(req: any, res: any) {
   if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
     return res.status(503).json({ error: "Stripe webhook is not configured." });
   }
-  if (!isDbConfigured || !db) {
+  if (!isDbConfigured || !neonClient) {
     return res.status(503).json({ error: "Order database is not configured." });
   }
 
@@ -84,54 +82,43 @@ export default async function handler(req: any, res: any) {
     const customerName = session.customer_details?.name || session.customer_details?.email || "Stripe customer";
     const currency = session.currency?.toUpperCase() || "EUR";
 
+    const activityMessage = `Stripe: paid order ${session.id} from ${customerName} (${amount} ${currency}).`;
     try {
-      await db.transaction(async (tx) => {
-        // Insert first so the unique reference constraint serializes concurrent
-        // deliveries for this checkout session. A conflict means this order was
-        // already created; the row lock below serializes its related writes.
-        const [insertedOrder] = await tx
-          .insert(orders)
-          .values({
-            client_id: null,
-            client_name: customerName,
-            amount,
-            currency,
-            method: "stripe",
-            status: "paid",
-            reference: session.id,
-          })
-          .onConflictDoNothing({ target: orders.reference })
-          .returning({ id: orders.id });
-
-        const [order] = await tx.select().from(orders).where(eq(orders.reference, session.id)).for("update").limit(1);
-        if (!order) throw new Error("Stripe order could not be persisted.");
-
-        const [existingDelivery] = await tx
-          .select({ id: deliveryStatus.id })
-          .from(deliveryStatus)
-          .where(eq(deliveryStatus.order_id, order.id))
-          .limit(1);
-        if (!existingDelivery) {
-          await tx.insert(deliveryStatus).values({
-            client_id: null,
-            order_id: order.id,
-            client_name: customerName,
-            pack: "stripe",
-            method: "stripe",
-            amount,
-          });
-        }
-
-        if (insertedOrder) {
-          await tx.insert(activityLog).values({
-            kind: "sale",
-            message: `Stripe: paid order ${order.reference} from ${customerName} (${amount} ${currency}).`,
-          });
-        }
-      });
+      // drizzle-orm/neon-http does not support interactive transactions, so
+      // the whole idempotent write runs as one atomic SQL statement. The
+      // unique reference constraint makes concurrent retries safe.
+      await neonClient.query(
+        `with inserted as (
+           insert into orders (client_id, client_name, amount, currency, method, status, reference)
+           values (null, $2, $3, $4, 'stripe', 'paid', $1)
+           on conflict (reference) do nothing
+           returning id
+         ),
+         target as (
+           select id from inserted
+           union all
+           select o.id from orders o
+           where o.reference = $1 and not exists (select 1 from inserted)
+           limit 1
+         ),
+         delivery as (
+           insert into delivery_status (client_id, order_id, client_name, pack, method, amount)
+           select null, t.id, $2, 'stripe', 'stripe', $3
+           from target t
+           where not exists (select 1 from delivery_status d where d.order_id = t.id)
+           returning id
+         ),
+         activity as (
+           insert into activity_log (kind, message)
+           select 'sale', $5 from inserted
+           returning id
+         )
+         select id from target`,
+        [session.id, customerName, amount, currency, activityMessage],
+      );
     } catch (error) {
-      // A 5xx response asks Stripe to retry; the database transaction ensures
-      // retries cannot leave duplicate or partially written records.
+      // A 5xx response asks Stripe to retry; the single atomic statement
+      // ensures retries cannot leave partially written records.
       console.error("[stripe] failed to persist checkout:", error);
       return res.status(500).json({ error: "Unable to record the completed checkout." });
     }
