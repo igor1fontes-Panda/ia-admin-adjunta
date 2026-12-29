@@ -48,7 +48,7 @@
     "@vercel/speed-insights": "^2.1.1",
     "@vitejs/plugin-react": "^6.4.0",
     "autoprefixer": "^10.7.1",
-    "better-auth": "^1.7.27",
+    "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.2",
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.96.0",
