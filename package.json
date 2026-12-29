@@ -38,12 +38,12 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",
-    "@clerk/backend": "^3.39.0",
+    "@clerk/backend": "^3.41.0",
     "@clerk/react": "^6.22.4",
     "@google/genai": "^3.12.0",
     "@neondatabase/serverless": "^1.2.2",
     "@supabase/server": "^1.10.0",
-    "@supabase/supabase-js": "^2.120.1",
+    "@supabase/supabase-js": "^2.121.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
     "@vitejs/plugin-react": "^6.3.1",
@@ -61,7 +61,7 @@
     "recharts": "^3.11.3",
     "stripe": "^23.4.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.2",
+    "vite": "^8.4.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -80,7 +80,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
-    "jsdom": "^31.2.0",
+    "jsdom": "^31.3.0",
     "lightningcss": "^1.33.0",
     "prettier": "^3.10.3",
     "supabase": "^3.7.0",
