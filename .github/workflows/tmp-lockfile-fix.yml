@@ -1,0 +1,32 @@
+name: tmp-lockfile-fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: fix/restore-root-package-json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - run: npm audit fix --package-lock-only
+      - run: npm audit --audit-level=low
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git diff --cached --quiet || git commit -m "chore(deps): bump minimatch lockfile to 11.0.31 (GHSA-p9q2-3w37-w9wr)"
+          git pull --rebase origin fix/restore-root-package-json
+          git push origin HEAD:fix/restore-root-package-json
+      - run: |
+          git rm .github/workflows/tmp-lockfile-fix.yml
+          git commit -m "chore: remove temporary lockfile fix workflow"
+          git pull --rebase origin fix/restore-root-package-json
+          git push origin HEAD:fix/restore-root-package-json
