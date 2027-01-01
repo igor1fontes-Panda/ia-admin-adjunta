@@ -2,8 +2,8 @@
 
 ai_engine.py is imported as a module (safe: importing only reads env and
 defines functions — side effects live in main()), with `requests`
-replaced by a fake session so supabase_get/recall_learning are exercised
-against canned REST replies instead of a live Supabase/Neon project.
+replaced by a fake transport so neon_query/recall_learning are exercised
+against canned Neon HTTP SQL replies instead of a live Neon project.
 """
 import importlib.util
 import sys
@@ -39,8 +39,7 @@ def load_engine(env_overrides=None):
     import tempfile
 
     env_overrides = env_overrides or {}
-    for key in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY",
-                "VITE_SUPABASE_URL", "GEMINI_API_KEY", "BLACKBOX_API_KEY"):
+    for key in ("DATABASE_URL", "NEON_DATABASE_URL", "GEMINI_API_KEY", "BLACKBOX_API_KEY"):
         os.environ.pop(key, None)
 
     tmp = tempfile.TemporaryDirectory()
@@ -54,35 +53,30 @@ def load_engine(env_overrides=None):
 
     fake_requests = types.ModuleType("requests")
 
-    def fake_get(url, headers=None, params=None, timeout=None):
-        calls.append({"method": "GET", "url": url, "headers": headers or {}, "params": params or {}})
-        if "agent_memory" in url:
-            return FakeResponse([
-                {"agent": "lead_qualifier", "key": "channel_bias", "value": {"linkedin": 3}},
-            ])
-        if "leads" in url:
+    def fake_post(url, headers=None, json=None, timeout=None):
+        calls.append({"method": "POST", "url": url, "headers": headers or {}, "body": json or {}})
+        query = (json or {}).get("query", "")
+        if "agent_memory" in query:
+            return FakeResponse([{"agent": "lead_qualifier", "key": "channel_bias", "value": {"linkedin": 3}}])
+        if "from leads" in query:
             return FakeResponse([
                 {"id": "l1", "status": "won", "ai_action": "proposal", "created_at": "2026-09-01T00:00:00Z"},
                 {"id": "l2", "status": "new", "ai_action": None, "created_at": "2026-09-02T00:00:00Z"},
             ])
-        if "clients" in url:
+        if "from clients" in query:
             return FakeResponse([
                 {"id": "c1", "status": "active", "mrr": 2916},
                 {"id": "c2", "status": "churned", "mrr": 1250},
             ])
-        if "orders" in url:
+        if "from orders" in query:
             return FakeResponse([
                 {"id": "o1", "status": "paid", "amount": 5000, "created_at": "2026-09-10T00:00:00Z"},
             ])
+        if "insert into" in query:
+            return FakeResponse([])
         return FakeResponse([])
 
-    def fake_post(url, headers=None, data=None, json=None, timeout=None):
-        calls.append({"method": "POST", "url": url, "headers": headers or {}, "data": data})
-        return FakeResponse(None, status=201)
-
-    fake_requests.get = fake_get
     fake_requests.post = fake_post
-    fake_requests.Session = lambda: None
     sys.modules["requests"] = fake_requests
     # Force the HAS_GENAI=False path: a parent module without __path__ makes
     # `from google import genai` raise ImportError, so ask_gemini exercises
@@ -128,30 +122,44 @@ class ComputeStatsTest(unittest.TestCase):
         self.assertEqual(stats["win_rate_pct"], 0)
 
 
-class SupabaseAccessTest(unittest.TestCase):
+class NeonAccessTest(unittest.TestCase):
     def test_recall_learning_maps_rows_by_agent(self):
         eng = load_engine({
-            "SUPABASE_URL": "https://example.supabase.co",
-            "SUPABASE_SECRET_KEY": "sb_secret_test",
+            "DATABASE_URL": "postgresql://user:secret@ep-test-pooler.neon.tech/neondb?sslmode=require",
         })
         memory = eng.recall_learning()
         self.assertEqual(memory, {"lead_qualifier": {"channel_bias": {"linkedin": 3}}})
-        # auth headers use the service key, never a literal
-        self.assertEqual(eng._calls[0]["headers"]["apikey"], "sb_secret_test")
+        # Neon HTTP SQL endpoint with the connection string only in headers
+        self.assertEqual(eng._calls[0]["url"], "https://ep-test-pooler.neon.tech/sql")
+        self.assertEqual(
+            eng._calls[0]["headers"]["Neon-Connection-String"],
+            "postgresql://user:secret@ep-test-pooler.neon.tech/neondb?sslmode=require",
+        )
+        self.assertIn("select agent, key, value from agent_memory", eng._calls[0]["body"]["query"])
 
-    def test_supabase_get_without_credentials_returns_empty_not_error(self):
+    def test_neon_query_without_database_url_returns_empty_not_error(self):
         eng = load_engine()
-        self.assertEqual(eng.supabase_get("leads"), [])
+        self.assertEqual(eng.neon_query("select 1"), [])
 
-    def test_rest_failure_is_caught_by_recall_learning(self):
+    def test_sql_failure_is_caught_by_recall_learning(self):
         eng = load_engine({
-            "SUPABASE_URL": "https://example.supabase.co",
-            "SUPABASE_SECRET_KEY": "sb_secret_test",
+            "DATABASE_URL": "postgresql://user:secret@ep-test-pooler.neon.tech/neondb?sslmode=require",
         })
+
         def boom(*a, **k):
             raise RuntimeError("HTTP 401")
-        eng.supabase_get = boom
+
+        eng.neon_query = boom
         self.assertEqual(eng.recall_learning(), {})
+
+    def test_insert_builds_parameterized_sql(self):
+        eng = load_engine({
+            "DATABASE_URL": "postgresql://user:secret@ep-test-pooler.neon.tech/neondb?sslmode=require",
+        })
+        eng.db_insert("activity_log", {"kind": "bot", "message": "hello"})
+        body = eng._calls[-1]["body"]
+        self.assertEqual(body["query"], 'insert into activity_log ("kind", "message") values ($1, $2)')
+        self.assertEqual(body["params"], ["bot", "hello"])
 
 
 class ProviderFallbackTest(unittest.TestCase):
@@ -166,15 +174,19 @@ class ProviderFallbackTest(unittest.TestCase):
     def test_rest_fallback_uses_model_chain(self):
         eng = load_engine({"GEMINI_API_KEY": "test-key"})
         seen = []
+
         class FakeResp:
             status_code = 200
+
             def json(self_inner):
                 return {"steps": [{"type": "model_output", "content": [{"type": "text", "text": "insight!"}]}]}
-        def spy_post(url, headers=None, data=None, json=None, timeout=None):
+
+        def spy_post(url, headers=None, json=None, timeout=None):
             if "generativelanguage" in url:
                 seen.append(json["model"])
                 return FakeResp()
-            return FakeResponse(None, status=201)
+            return FakeResponse([])
+
         eng.requests.post = spy_post
         out = eng.ask_gemini("prompt")
         self.assertEqual(out, "insight!")
