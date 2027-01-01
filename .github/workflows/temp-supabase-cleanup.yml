@@ -35,23 +35,26 @@ jobs:
           perl -0pi -e 's/^\s*SUPABASE_SERVICE_ROLE_KEY:.*\n//mg' .github/workflows/ai-bots.yml
           perl -0pi -e 's/^\s*VITE_SUPABASE_URL:.*\n\s*VITE_SUPABASE_ANON_KEY:.*\n//m' .github/workflows/ci.yml
           perl -0pi -e 's/^\s*"\@supabase\/server": "[^"]*",\n//m; s/^\s*"\@supabase\/supabase-js": "[^"]*",\n//m' package.json
-          python3 - <<'PY'
-p = 'README.env-vars.md'
-s = open(p).read()
-lines = [l for l in s.splitlines(keepends=True) if not any(k in l for k in ['VITE_SUPABASE_', 'SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_JWKS_URL', 'BRIEFING_BUCKET'])]
-open(p, 'w').write(''.join(lines))
-p = 'docs/WORKFLOWS_AND_AI_BOT_SETUP.md'
-s = open(p).read()
-old = "Estado verificado em 29/12/2026. O armazenamento principal é **Neon Postgres**\n(`DATABASE_URL` / `NEON_DATABASE_URL`). O Supabase legado ficou apenas como\nfallback opcional dos bots (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`); não\né necessário para a aplicação nem para os bots quando o Neon está configurado."
-new = "O armazenamento é **Neon Postgres** (`DATABASE_URL` / `NEON_DATABASE_URL`),\no único caminho de dados da aplicação e dos bots. O fallback Supabase legado\nfoi removido."
-assert old in s
-s = s.replace(old, new)
-old2 = "Sem Neon nem Supabase, os bots saem com código 0 e dizem que não\nhá armazenamento configurado; nunca inventam dados."
-new2 = "Sem Neon, os bots saem com código 0 e dizem que não há armazenamento\nconfigurado; nunca inventam dados."
-assert old2 in s
-s = s.replace(old2, new2)
-open(p, 'w').write(s)
-PY
+      - name: Update docs
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from "node:fs";
+          let vars = readFileSync("README.env-vars.md", "utf8");
+          const keys = ["VITE_SUPABASE_", "SUPABASE_URL", "SUPABASE_SECRET_KEY", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_JWKS_URL", "BRIEFING_BUCKET"];
+          vars = vars.split("\n").filter((line) => !keys.some((k) => line.includes(k))).join("\n");
+          writeFileSync("README.env-vars.md", vars);
+          let doc = readFileSync("docs/WORKFLOWS_AND_AI_BOT_SETUP.md", "utf8");
+          const old1 = "Estado verificado em 29/12/2026. O armazenamento principal é **Neon Postgres**\n(`DATABASE_URL` / `NEON_DATABASE_URL`). O Supabase legado ficou apenas como\nfallback opcional dos bots (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`); não\né necessário para a aplicação nem para os bots quando o Neon está configurado.";
+          const new1 = "O armazenamento é **Neon Postgres** (`DATABASE_URL` / `NEON_DATABASE_URL`),\no único caminho de dados da aplicação e dos bots. O fallback Supabase legado\nfoi removido.";
+          if (!doc.includes(old1)) throw new Error("doc paragraph not found");
+          doc = doc.replace(old1, new1);
+          const old2 = "Sem Neon nem Supabase, os bots saem com código 0 e dizem que não\nhá armazenamento configurado; nunca inventam dados.";
+          const new2 = "Sem Neon, os bots saem com código 0 e dizem que não há armazenamento\nconfigurado; nunca inventam dados.";
+          if (!doc.includes(old2)) throw new Error("doc sentence not found");
+          doc = doc.replace(old2, new2);
+          writeFileSync("docs/WORKFLOWS_AND_AI_BOT_SETUP.md", doc);
+          NODE
       - name: Update lockfile
         if: steps.gate.outputs.skip != 'true'
         run: npm install --package-lock-only --cache /tmp/npm --prefer-offline=false --no-audit --no-fund
