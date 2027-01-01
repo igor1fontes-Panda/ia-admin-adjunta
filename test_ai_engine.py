@@ -19,8 +19,8 @@ class AiEngineOfflineTests(unittest.TestCase):
         self.assertEqual(stats["mrr"], 120.0)
         self.assertEqual(stats["win_rate_pct"], 50)
 
-    def test_recall_learning_returns_empty_without_network_configuration(self):
-        with patch.object(ai_engine, "SUPABASE_URL", ""), patch.object(ai_engine, "SERVICE_KEY", ""):
+    def test_recall_learning_returns_empty_without_database_url(self):
+        with patch.object(ai_engine, "DATABASE_URL", ""):
             self.assertEqual(ai_engine.recall_learning(), {})
 
 
