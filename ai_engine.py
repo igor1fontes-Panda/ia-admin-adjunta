@@ -3,7 +3,7 @@
 Autonomous Business Insight Engine — REAL DATA ONLY.
 
 Daily AI analyst for Fontes AI Admin Adjunta:
-  1. Reads REAL business data from Supabase (leads, clients, orders).
+  1. Reads REAL business data from Neon Postgres (leads, clients, orders).
   2. Asks Gemini (official Google GenAI SDK, Interactions API) for one
      concrete, data-grounded growth insight.
   3. Stores the insight in activity_log so it appears on the dashboard.
@@ -18,13 +18,15 @@ Uses the exact official pattern:
     )
     print(interaction.output_text)
 
-If GEMINI_API_KEY or Supabase secrets are missing, it reports and exits —
+If GEMINI_API_KEY or DATABASE_URL are missing, it reports and exits —
 it never fabricates data.
 """
+import json
 import os
 import sys
-import json
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
+
 
 def _load_env_file(path: str = ".env.local") -> None:
     """Minimal stdlib dotenv loader (does not override existing vars)."""
@@ -43,8 +45,6 @@ def _load_env_file(path: str = ".env.local") -> None:
 
 _load_env_file()
 
-HUME_KEY = os.environ.get("HUME_API_KEY") or ""
-
 try:
     from google import genai
     HAS_GENAI = True
@@ -53,9 +53,7 @@ except ImportError:
 
 import requests
 
-SUPABASE_URL = os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or ""
-# Service key: legacy SUPABASE_SERVICE_ROLE_KEY (JWT) or new-model SUPABASE_SECRET_KEY (sb_secret_…)
-SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_SECRET_KEY") or ""
+DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("NEON_DATABASE_URL") or ""
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY") or ""
 BLACKBOX_KEY = os.environ.get("BLACKBOX_API_KEY") or ""
 BLACKBOX_URL = os.environ.get("BLACKBOX_BASE_URL") or "https://enterprise.blackbox.ai/chat/completions"
@@ -79,18 +77,48 @@ def log(message: str, **context) -> None:
     }
     print(json.dumps(event, default=str), flush=True)
 
-def supabase_get(table: str, params: dict | None = None) -> list:
-    """Read real rows via Supabase REST (service role)."""
-    if not (SUPABASE_URL and SERVICE_KEY):
+def neon_query(sql: str, params: list | None = None) -> list:
+    """Run parameterized SQL against Neon through its HTTP SQL endpoint."""
+    if not DATABASE_URL:
         return []
-    url = f"{SUPABASE_URL}/rest/v1/{table}"
-    headers = {
-        "apikey": SERVICE_KEY,
-        "Authorization": f"Bearer {SERVICE_KEY}",
-    }
-    r = requests.get(url, headers=headers, params=params or {}, timeout=30)
+    host = urlparse(DATABASE_URL).hostname
+    if not host:
+        return []
+    r = requests.post(
+        f"https://{host}/sql",
+        headers={
+            "Neon-Connection-String": DATABASE_URL,
+            "Content-Type": "application/json",
+        },
+        json={"query": sql, "params": params or []},
+        timeout=30,
+    )
     r.raise_for_status()
-    return r.json() or []
+    data = r.json()
+    return data if isinstance(data, list) else []
+
+
+def db_select(table: str, columns: str = "*", order_desc: str | None = None, limit: int | None = None) -> list:
+    """Read real rows from a Neon table."""
+    sql = f"select {columns} from {table}"
+    if order_desc:
+        sql += f' order by "{order_desc}" desc'
+    if limit is not None:
+        sql += f" limit {int(limit)}"
+    return neon_query(sql)
+
+
+def db_insert(table: str, row: dict) -> None:
+    """Insert one real row into a Neon table."""
+    if not DATABASE_URL:
+        return
+    keys = list(row.keys())
+    quoted = ", ".join(f'"{k}"' for k in keys)
+    placeholders = ", ".join(f"${i + 1}" for i in range(len(keys)))
+    neon_query(
+        f"insert into {table} ({quoted}) values ({placeholders})",
+        [row[k] for k in keys],
+    )
 
 
 def recall_learning() -> dict:
@@ -98,7 +126,7 @@ def recall_learning() -> dict:
     Returns {} when empty or when the table does not exist yet — the engine
     simply works memory-less and says so."""
     try:
-        rows = supabase_get("agent_memory", {"select": "agent,key,value"})
+        rows = db_select("agent_memory", columns="agent, key, value")
     except Exception as e:  # noqa: BLE001 — missing migration is not fatal
         log(f"agent_memory unavailable (continuing memory-less): {e}")
         return {}
@@ -106,19 +134,6 @@ def recall_learning() -> dict:
     for r in rows or []:
         out.setdefault(r.get("agent"), {})[r.get("key")] = r.get("value")
     return out
-
-def supabase_insert(table: str, row: dict) -> None:
-    if not (SUPABASE_URL and SERVICE_KEY):
-        return
-    url = f"{SUPABASE_URL}/rest/v1/{table}"
-    headers = {
-        "apikey": SERVICE_KEY,
-        "Authorization": f"Bearer {SERVICE_KEY}",
-        "Content-Type": "application/json",
-        "Prefer": "return=minimal",
-    }
-    r = requests.post(url, headers=headers, data=json.dumps(row), timeout=30)
-    r.raise_for_status()
 
 def ask_gemini(prompt: str) -> str | None:
     """Interactions API with model fallback chain. None if all fail."""
@@ -219,74 +234,17 @@ def compute_stats(leads: list, clients: list, orders: list) -> dict:
         "win_rate_pct": round(100 * len(won) / len(leads)) if leads else 0,
     }
 
-def generate_voice_briefing(insight_text: str) -> str | None:
-    """Turn the daily insight into an expressive audio briefing (Hume AI).
-    Creates the persistent custom voice on first run (Voice Creation API via
-    generation_id, per the user-provided curl), then synthesizes with it."""
-    if not HUME_KEY:
-        log("hume: HUME_API_KEY not set — voice briefing skipped (no simulation)")
-        return None
-    try:
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts"))
-        from hume_voice import (
-            VOICE_NAME,
-            create_voice,
-            generate_sample,
-            synth_with_custom_voice,
-            upload_to_storage,
-            voice_exists,
-        )
-
-        if not voice_exists(VOICE_NAME):
-            log(f"hume: creating persistent voice '{VOICE_NAME}' (Voice Creation API)")
-            gen_id = generate_sample(
-                description=(
-                    "Confident, warm male voice. Calm authority of an executive "
-                    "briefing, with a spark of punk energy. Clear diction, medium "
-                    "pace, positive and motivating tone."
-                ),
-                text=(
-                    "Welcome to Fontes AI Admin Adjunta. I am your autonomous "
-                    "business analyst. Every morning I read your real numbers "
-                    "and deliver one clear insight, with one clear action. "
-                    "Let us grow."
-                ),
-            )
-            if not gen_id:
-                log("hume: could not generate sample — voice briefing skipped")
-                return None
-            created = create_voice(gen_id, VOICE_NAME)
-            if created is None:
-                log("hume: voice creation failed — briefing skipped")
-                return None
-
-        audio_b64 = synth_with_custom_voice(insight_text, VOICE_NAME)
-        if not audio_b64:
-            log("hume: synthesis failed — briefing skipped")
-            return None
-
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
-        url = upload_to_storage(audio_b64, f"briefing-{stamp}.wav")
-        if url:
-            log(f"hume: briefing uploaded: {url}")
-        return url
-    except Exception as e:  # noqa: BLE001
-        import traceback
-        log(f"hume voice briefing failed: {e}")
-        traceback.print_exc()
-        return None
-
 def main() -> int:
-    log("🧠 insight engine starting", supabase=bool(SUPABASE_URL and SERVICE_KEY), gemini=bool(GEMINI_KEY))
+    log("🧠 insight engine starting", database=bool(DATABASE_URL), gemini=bool(GEMINI_KEY))
 
-    if not (SUPABASE_URL and SERVICE_KEY):
-        log("⚠️  Supabase secrets not configured — cannot read real data. Nothing simulated.")
+    if not DATABASE_URL:
+        log("⚠️  DATABASE_URL (Neon) not configured — cannot read real data. Nothing simulated.")
         return 0
 
     try:
-        leads = supabase_get("leads", {"select": "*", "order": "created_at.desc", "limit": 200})
-        clients = supabase_get("clients", {"select": "*", "limit": 200})
-        orders = supabase_get("orders", {"select": "*", "order": "created_at.desc", "limit": 200})
+        leads = db_select("leads", order_desc="created_at", limit=200)
+        clients = db_select("clients", limit=200)
+        orders = db_select("orders", order_desc="created_at", limit=200)
     except Exception as e:  # noqa: BLE001
         log(f"❌ could not read real data: {e}")
         return 0
@@ -335,19 +293,16 @@ def main() -> int:
     else:
         insight = insight.strip()
 
-    voice_url = generate_voice_briefing(insight)
-
     message = f"Insight engine: {insight}"
-    if voice_url:
-        message += f" ||| AUDIO_BRIEFING_URL={voice_url}"
-    supabase_insert(
-        "activity_log",
-        {"kind": "bot", "message": message},
-    )
-    log("✅ insight stored to activity_log" + (" (com briefing de voz)" if voice_url else ""))
+    try:
+        db_insert(
+            "activity_log",
+            {"kind": "bot", "message": message},
+        )
+        log("✅ insight stored to activity_log")
+    except Exception as e:  # noqa: BLE001
+        log(f"❌ could not store insight: {e}")
     print("\n=== INSIGHT ===\n" + insight)
-    if voice_url:
-        print(f"=== VOICE BRIEFING === {voice_url}")
     return 0
 
 if __name__ == "__main__":
