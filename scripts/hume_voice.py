@@ -14,11 +14,7 @@ So the automated flow is:
   1. POST /v0/tts            -> generates audio, returns generations[].generation_id
   2. POST /v0/tts/voices     -> {"generation_id": <from step 1>, "name": "David Hume"}
   3. From then on, synthesize directly with that custom voice name.
-
-The daily voice briefing is stored in Supabase Storage (bucket `briefings`)
-and linked into activity_log so the dashboard can play it.
 """
-import base64
 import os
 from datetime import datetime, timezone
 
@@ -47,11 +43,6 @@ _load_env_file(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 HUME_KEY = os.environ.get("HUME_API_KEY") or ""
 HUME_BASE = os.environ.get("HUME_BASE_URL") or "https://api.hume.ai"
 VOICE_NAME = os.environ.get("HUME_VOICE_NAME") or "David Hume"
-
-SUPABASE_URL = os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or ""
-# Service key: legacy SUPABASE_SERVICE_ROLE_KEY (JWT) or new-model SUPABASE_SECRET_KEY (sb_secret_…)
-SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_SECRET_KEY") or ""
-STORAGE_BUCKET = os.environ.get("BRIEFING_BUCKET") or "briefings"
 
 
 def log(*args):
@@ -125,30 +116,3 @@ def synth_with_custom_voice(text: str, name: str) -> str | None:
         return None
     gens = (r.json() or {}).get("generations") or []
     return gens[0].get("audio") if gens else None
-
-
-def upload_to_storage(b64_audio: str, path: str) -> str | None:
-    """Upload base64-decoded audio to Supabase Storage; returns public URL."""
-    if not (SUPABASE_URL and SERVICE_KEY):
-        log("supabase storage not configured — audio kept locally only")
-        return None
-    try:
-        audio = base64.b64decode(b64_audio)
-        r = requests.post(
-            f"{SUPABASE_URL}/storage/v1/object/{STORAGE_BUCKET}/{path}",
-            headers={
-                "apikey": SERVICE_KEY,
-                "Authorization": f"Bearer {SERVICE_KEY}",
-                "Content-Type": "audio/wav",
-                "x-upsert": "true",
-            },
-            data=audio,
-            timeout=60,
-        )
-        if r.status_code not in (200, 201):
-            log(f"storage upload HTTP {r.status_code}: {r.text[:200]}")
-            return None
-        return f"{SUPABASE_URL}/storage/v1/object/public/{STORAGE_BUCKET}/{path}"
-    except Exception as e:  # noqa: BLE001
-        log(f"storage upload failed: {e}")
-        return None
