@@ -32,8 +32,6 @@ jobs:
           perl -0pi -e 's/\bdiagnoseSupabaseError\b/diagnoseStoreError/g; s/\bsupabaseReady\b/dbReady/g; s/\bsupabase\b/db/g; s/Supabase/Neon/g' scripts/bot-lib.test.mjs
           perl -0pi -e 's/vi\.mock\("\@supabase\/supabase-js", \(\) => \(\{ createClient: \(\) => null \}\)\);\n//' scripts/bot-lib.test.mjs
           perl -0pi -e 's/expect\(declaredInExample\(\)\.has\("VITE_SUPABASE_URL"\)\)\.toBe\(true\);/expect(declaredInExample().has("DATABASE_URL")).toBe(true);/' scripts/env-example.test.mjs
-          perl -0pi -e 's/^\s*SUPABASE_SERVICE_ROLE_KEY:.*\n//mg' .github/workflows/ai-bots.yml
-          perl -0pi -e 's/^\s*VITE_SUPABASE_URL:.*\n\s*VITE_SUPABASE_ANON_KEY:.*\n//m' .github/workflows/ci.yml
           perl -0pi -e 's/^\s*"\@supabase\/server": "[^"]*",\n//m; s/^\s*"\@supabase\/supabase-js": "[^"]*",\n//m' package.json
       - name: Update docs
         if: steps.gate.outputs.skip != 'true'
@@ -60,14 +58,14 @@ jobs:
         run: npm install --package-lock-only --cache /tmp/npm --prefer-offline=false --no-audit --no-fund
       - name: Format
         if: steps.gate.outputs.skip != 'true'
-        run: npx --yes prettier@3.10.3 --write scripts/error-handler.mjs scripts/growth-marketing.mjs scripts/lead-hunter.mjs scripts/ops-manager.mjs scripts/skills-scout.mjs scripts/teacher-agent.mjs scripts/bot-lib.test.mjs scripts/env-example.test.mjs README.env-vars.md docs/WORKFLOWS_AND_AI_BOT_SETUP.md package.json .github/workflows/ai-bots.yml .github/workflows/ci.yml
+        run: npx --yes prettier@3.10.3 --write scripts/error-handler.mjs scripts/growth-marketing.mjs scripts/lead-hunter.mjs scripts/ops-manager.mjs scripts/skills-scout.mjs scripts/teacher-agent.mjs scripts/bot-lib.test.mjs scripts/env-example.test.mjs README.env-vars.md docs/WORKFLOWS_AND_AI_BOT_SETUP.md package.json
       - name: Commit
         if: steps.gate.outputs.skip != 'true'
         run: |
           set -e
-          rm -f .tmp-run-cleanup .github/workflows/temp-supabase-cleanup.yml
+          rm -f .tmp-run-cleanup
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          git add -A -- . ':(exclude).github/workflows'
           git commit -m "chore: finish legacy Supabase removal (bots, env, lockfile)"
           git push
