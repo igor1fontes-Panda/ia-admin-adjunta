@@ -1,9 +1,8 @@
 # Workflows & AI Bot Setup — Fontes AI Admin Adjunta
 
-Estado verificado em 29/12/2026. O armazenamento principal é **Neon Postgres**
-(`DATABASE_URL` / `NEON_DATABASE_URL`). O Supabase legado ficou apenas como
-fallback opcional dos bots (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`); não
-é necessário para a aplicação nem para os bots quando o Neon está configurado.
+O armazenamento é **Neon Postgres** (`DATABASE_URL` / `NEON_DATABASE_URL`),
+o único caminho de dados da aplicação e dos bots. O fallback Supabase legado
+foi removido.
 
 ## Workflows em `.github/workflows/`
 
@@ -30,8 +29,8 @@ fallback opcional dos bots (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`); não
 | `HUME_API_KEY`      | Opcional, briefings de voz                                       |
 
 Sem chaves de IA, os bots continuam a correr com regras determinísticas sobre
-dados reais. Sem Neon nem Supabase, os bots saem com código 0 e dizem que não
-há armazenamento configurado; nunca inventam dados.
+dados reais. Sem Neon, os bots saem com código 0 e dizem que não há armazenamento
+configurado; nunca inventam dados.
 
 ### Aplicação na Vercel (Production)
 

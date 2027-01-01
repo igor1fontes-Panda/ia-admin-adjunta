@@ -43,9 +43,7 @@ try {
   log("🎯 lead-hunter starting", { store: storeLabel });
 
   if (!storeReady) {
-    log(
-      "⚠️  No data store configured (DATABASE_URL for Neon, or legacy Supabase secrets) — nothing real to qualify. Nothing simulated.",
-    );
+    log("⚠️  No data store configured (DATABASE_URL for Neon) — nothing real to qualify. Nothing simulated.");
     process.exit(0);
   }
 

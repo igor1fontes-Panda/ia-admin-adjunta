@@ -31,12 +31,12 @@ import {
   dbInsertActivity,
   dbRecall,
   dbRemember,
-  diagnoseSupabaseError,
+  diagnoseStoreError,
   geminiReady,
   createLogger,
   parseJsonObject,
-  supabase,
-  supabaseReady,
+  db,
+  dbReady,
 } from "./bot-lib.mjs";
 
 const log = createLogger("ops-manager");
@@ -110,9 +110,9 @@ function planForAmount(amount) {
 }
 
 try {
-  log("🧑‍💼 ops-manager starting", { supabase: supabaseReady, gemini: geminiReady, blackbox: blackboxReady });
+  log("🧑‍💼 ops-manager starting", { db: dbReady, gemini: geminiReady, blackbox: blackboxReady });
 
-  if (!supabaseReady) {
+  if (!dbReady) {
     log("⚠️  SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not configured — cannot read real data. Nothing simulated.");
     process.exit(0);
   }
@@ -124,18 +124,14 @@ try {
     { data: clientRows, error: clientErr },
     { data: deliveryRows, error: delErr },
   ] = await Promise.all([
-    supabase
-      .from("leads")
-      .select("channel, status, niche, created_at")
-      .order("created_at", { ascending: false })
-      .limit(500),
-    supabase
+    db.from("leads").select("channel, status, niche, created_at").order("created_at", { ascending: false }).limit(500),
+    db
       .from("orders")
       .select("id, client_id, client_name, amount, status, method, created_at")
       .order("created_at", { ascending: false })
       .limit(500),
-    supabase.from("clients").select("id, name, email, plan, mrr, status").limit(500),
-    supabase
+    db.from("clients").select("id, name, email, plan, mrr, status").limit(500),
+    db
       .from("delivery_status")
       .select("order_id, qa_status")
       .limit(500)
@@ -173,7 +169,7 @@ try {
     // Auto-register clients found in sales but missing from the roster
     if (!clientId && o.client_name && !clientByName.has(String(o.client_name).toLowerCase())) {
       const plan = planForAmount(Number(o.amount) || 0);
-      const { data: created, error: insErr } = await supabase
+      const { data: created, error: insErr } = await db
         .from("clients")
         .insert({
           name: o.client_name,
@@ -194,7 +190,7 @@ try {
       }
     }
 
-    const { error } = await supabase.from("delivery_status").insert({
+    const { error } = await db.from("delivery_status").insert({
       client_id: clientId,
       order_id: o.id,
       client_name: o.client_name || "Walk-in",
@@ -267,7 +263,7 @@ try {
   // 4) LOG — everything visible in the Operações module
   const summary = `AI Manager: ${assigned} missions assigned (bottleneck: ${bottleneck}), ${registered} sold pack(s) registered for delivery QA, ${autoClients} client(s) auto-registered.`;
   await dbInsertActivity("bot", summary).catch((e) => {
-    const diag = diagnoseSupabaseError(e?.message);
+    const diag = diagnoseStoreError(e?.message);
     log(diag ?? `could not log activity: ${e?.message}`);
   });
 
@@ -275,7 +271,7 @@ try {
   process.exit(0);
 } catch (e) {
   log("❌ fatal:", e.message);
-  const diag = diagnoseSupabaseError(e.message);
+  const diag = diagnoseStoreError(e.message);
   if (diag) log("💡", diag);
   await dbInsertActivity("system", `AI Manager error: ${e.message}`).catch(() => {});
   process.exit(0);

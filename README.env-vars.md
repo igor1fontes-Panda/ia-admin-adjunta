@@ -5,15 +5,9 @@ Every variable the repo reads is listed below.
 
 | Variable                                                                         | Scope       | Purpose                                                                                  |
 | -------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`                                                              | browser     | Supabase project URL baked into the SPA                                                  |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` / `VITE_SUPABASE_ANON_KEY`                       | browser     | publishable key (RLS-protected)                                                          |
 | `VITE_MOCK_DATA`                                                                 | browser     | `true` enables the deterministic fixture dataset (dev only)                              |
 | `VITE_CLERK_PUBLISHABLE_KEY` / `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`               | browser     | optional Clerk auth (additive; Better Auth stays default)                                |
 | `VITE_NEON_AUTH_URL`                                                             | browser     | set server-side so the SPA proxies auth to managed Neon Auth                             |
-| `SUPABASE_URL_2` / `SUPABASE_URL`                                                | server      | bots' Supabase REST endpoint                                                             |
-| `SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY`                              | server      | bots' service key (both naming models accepted)                                          |
-| `SUPABASE_PUBLISHABLE_KEY_2` / `SUPABASE_PUBLISHABLE_KEY`                        | server      | server-side publishable key for `@supabase/server`                                       |
-| `SUPABASE_JWKS_URL`                                                              | server      | JWKS endpoint for Supabase JWT validation                                                |
 | `DATABASE_URL` / `NEON_DATABASE_URL`                                             | server      | **Neon pooled connection string — primary store** (`scripts/bot-lib.mjs`, health checks) |
 | `NEON_DATABASE_URL_UNPOOLED`                                                     | server      | unpooled Neon connection string (queries that need direct connections)                   |
 | `BETTER_AUTH_SECRET` / `AUTH_SECRET`                                             | server      | Better Auth session signing secret (both names accepted)                                 |
@@ -32,7 +26,6 @@ Every variable the repo reads is listed below.
 | `HUME_API_KEY`                                                                   | server/bots | voice briefings (skipped when absent)                                                    |
 | `HUME_BASE_URL`                                                                  | server/bots | Hume TTS endpoint override (default `https://api.hume.ai`)                               |
 | `HUME_VOICE_NAME`                                                                | server/bots | briefing voice (default `David Hume`)                                                    |
-| `BRIEFING_BUCKET`                                                                | server/bots | Supabase Storage bucket for voice briefings (default `briefings`)                        |
 | `BOT_NAME`                                                                       | bots        | fallback agent name in `scripts/bot-lib.mjs` when no script name is passed               |
 | `STRIPE_SECRET_KEY`                                                              | server      | Stripe API (inert without key)                                                           |
 | `STRIPE_WEBHOOK_SECRET`                                                          | server      | Stripe webhook signature verification                                                    |
