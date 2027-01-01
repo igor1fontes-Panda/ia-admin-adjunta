@@ -2,23 +2,17 @@
  * Shared runtime for the autonomous bots — REAL DATA ONLY.
  * - AI: official Google GenAI SDK (Interactions API) with automatic model
  *   fallback chain so a single model hiccup never breaks a run.
- * - Persistence: Neon Postgres (DATABASE_URL) is the primary store, accessed
- *   through a supabase-js-compatible shim so every bot keeps its existing
- *   code. If Neon is not configured the bots fall back to legacy Supabase
- *   service-role secrets; if neither exists they refuse to fabricate data.
+ * - Persistence: Neon Postgres (DATABASE_URL), accessed through a
+ *   supabase-js-compatible shim so every bot keeps its existing query code.
+ *   Without Neon the bots refuse to fabricate data.
  * - If GEMINI_API_KEY is missing, bots skip gracefully instead of inventing
  *   "leads" — no simulations, ever.
  */
 import { GoogleGenAI } from "@google/genai";
 import { neon } from "@neondatabase/serverless";
-import { createClient } from "@supabase/supabase-js";
 
-// Primary store: Neon pooled connection string.
+// Neon pooled connection string.
 const NEON_URL = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL || "";
-
-// Fallback store: legacy Supabase secrets.
-const SUPABASE_URL = process.env.SUPABASE_URL_2 || process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
-const SERVICE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY || "";
 const BLACKBOX_KEY = process.env.BLACKBOX_API_KEY || "";
@@ -70,20 +64,19 @@ export function createLogger(bot) {
 }
 
 const neonSql = NEON_URL ? neon(NEON_URL) : null;
-const supabaseClient = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
 
 export const neonReady = Boolean(neonSql);
-export const supabaseReady = Boolean(neonSql || supabaseClient);
-export const storeLabel = neonReady ? "neon" : supabaseClient ? "supabase" : "none";
+// Kept for callers that gate on "is a data store configured".
+export const dbReady = neonReady;
+export const storeLabel = neonReady ? "neon" : "none";
 
 // ---------------------------------------------------------------------------
-// supabase-js-compatible shim over the store (Neon-first, Supabase fallback).
-// Supports the fluent patterns the bots use:
+// Query shim over Neon. Supports the fluent patterns the bots use:
 //   from(t).select(cols).eq(c,v).order(c,{ascending}).limit(n)
 //   from(t).select(...).eq(...).maybeSingle() / .single()
 //   from(t).insert(rows).select()      from(t).update(patch).eq("id",id)
 //   from(t).upsert(row)                (agent_memory: conflict on (agent,key))
-// Every query resolves to { data, error } exactly like supabase-js.
+// Every query resolves to { data, error }.
 // ---------------------------------------------------------------------------
 
 export class ShimQuery {
@@ -151,25 +144,17 @@ function param(v) {
 }
 
 async function execShim(q) {
-  if (neonSql) {
-    try {
-      return await execNeon(q);
-    } catch (e) {
-      if (!supabaseClient) return { data: null, error: { message: String(e?.message ?? e) } };
-      // fall through to Supabase fallback
-    }
+  if (!neonSql) {
+    return {
+      data: null,
+      error: { message: "No data store configured (set DATABASE_URL for Neon)." },
+    };
   }
-  if (supabaseClient) {
-    try {
-      return await execSupabase(q);
-    } catch (e) {
-      return { data: null, error: { message: String(e?.message ?? e) } };
-    }
+  try {
+    return await execNeon(q);
+  } catch (e) {
+    return { data: null, error: { message: String(e?.message ?? e) } };
   }
-  return {
-    data: null,
-    error: { message: "No data store configured (set DATABASE_URL for Neon, or legacy Supabase secrets)." },
-  };
 }
 
 async function execNeon(q) {
@@ -228,33 +213,19 @@ async function execNeon(q) {
   return { data: data ?? [], error: null };
 }
 
-async function execSupabase(q) {
-  let qb = supabaseClient.from(q._table);
-  if (q._mode === "select") qb = qb.select(q._columns);
-  else if (q._mode === "insert") qb = qb.insert(q._payload).select();
-  else if (q._mode === "update") qb = qb.update(q._payload).select();
-  else if (q._mode === "upsert") qb = qb.upsert(q._payload).select();
-  for (const [col, val] of q._filters) qb = qb.eq(col, val);
-  if (q._orderBy) qb = qb.order(q._orderBy, { ascending: q._ascending });
-  if (q._limit !== null) qb = qb.limit(q._limit);
-  if (q._single) qb = qb.single();
-  else if (q._maybe) qb = qb.maybeSingle();
-  return await qb;
-}
-
-/** The exported `supabase` is now the store-agnostic shim. */
-export const supabase = { from: (table) => new ShimQuery(table) };
+/** The exported `db` is the store-agnostic query shim over Neon. */
+export const db = { from: (table) => new ShimQuery(table) };
 
 export const geminiReady = Boolean(GEMINI_KEY);
 export const blackboxReady = Boolean(BLACKBOX_KEY);
 
 export async function verifyBotReadiness() {
   const checks = {
-    supabase: supabaseReady,
+    db: dbReady,
     neon: neonReady,
     model: geminiReady || blackboxReady,
   };
-  if (!checks.supabase)
+  if (!checks.db)
     return {
       ready: false,
       checks,
@@ -262,9 +233,9 @@ export async function verifyBotReadiness() {
     };
   if (!checks.model)
     return { ready: false, checks, message: "No approved AI provider is configured; no inference will run." };
-  const { error } = await supabase.from("activity_log").select("id").limit(1);
+  const { error } = await db.from("activity_log").select("id").limit(1);
   if (error) {
-    const diagnosis = diagnoseSupabaseError(error.message);
+    const diagnosis = diagnoseStoreError(error.message);
     return { ready: false, checks, message: diagnosis || `Data store health check failed: ${error.message}` };
   }
   return { ready: true, checks, message: `Data store (${storeLabel}) and an approved AI provider are ready.` };
@@ -388,7 +359,7 @@ export function parseJsonObject(raw) {
  * Turn a recurring data-store failure into an actionable diagnosis.
  * Returns null when the error is not a recognized recurring pattern.
  */
-export function diagnoseSupabaseError(message) {
+export function diagnoseStoreError(message) {
   const msg = String(message ?? "");
   if (/password authentication failed|invalid api key|unregistered api key/i.test(msg)) {
     return "Recurring incident: the data store rejected the credentials. Fix (Neon): copy the POOLED connection string from Neon Console → Connection Details into DATABASE_URL.";
@@ -403,24 +374,24 @@ export function diagnoseSupabaseError(message) {
 }
 
 export async function dbInsertLeads(leads) {
-  if (!supabaseReady) return false;
-  const { error } = await supabase.from("leads").insert(leads);
+  if (!dbReady) return false;
+  const { error } = await db.from("leads").insert(leads);
   if (error) throw new Error(`insert leads: ${error.message}`);
   return true;
 }
 
 export async function dbUpdateLead(id, patch) {
-  if (!supabaseReady) return false;
-  const { error } = await supabase.from("leads").update(patch).eq("id", id);
+  if (!dbReady) return false;
+  const { error } = await db.from("leads").update(patch).eq("id", id);
   if (error) throw new Error(`update lead ${id}: ${error.message}`);
   return true;
 }
 
 export async function dbInsertActivity(kind, message) {
-  if (!supabaseReady) return false;
-  const { error } = await supabase.from("activity_log").insert({ kind, message });
+  if (!dbReady) return false;
+  const { error } = await db.from("activity_log").insert({ kind, message });
   if (error) {
-    const diag = diagnoseSupabaseError(error.message);
+    const diag = diagnoseStoreError(error.message);
     log(`activity insert failed: ${error.message}${diag ? ` — ${diag}` : ""}`);
     throw new Error(`insert activity: ${error.message}`);
   }
@@ -434,10 +405,8 @@ export async function dbInsertActivity(kind, message) {
  * Silently no-ops when no store is configured (caller reports it).
  */
 export async function dbRemember(agent, key, value) {
-  if (!supabaseReady) return false;
-  const { error } = await supabase
-    .from("agent_memory")
-    .upsert({ agent, key, value, updated_at: new Date().toISOString() });
+  if (!dbReady) return false;
+  const { error } = await db.from("agent_memory").upsert({ agent, key, value, updated_at: new Date().toISOString() });
   if (error) throw new Error(`upsert agent_memory: ${error.message}`);
   return true;
 }
@@ -448,8 +417,8 @@ export async function dbRemember(agent, key, value) {
  * must work without memory, never crash.
  */
 export async function dbRecall(agent) {
-  if (!supabaseReady) return {};
-  let q = supabase.from("agent_memory").select("agent, key, value");
+  if (!dbReady) return {};
+  let q = db.from("agent_memory").select("agent, key, value");
   if (agent) q = q.eq("agent", agent);
   const { data, error } = await q;
   if (error) return {}; // missing migration etc. — operate memory-less

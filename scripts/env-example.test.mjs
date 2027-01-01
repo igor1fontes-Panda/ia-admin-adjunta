@@ -103,7 +103,7 @@ function declaredInExample() {
 describe(".env.example completeness (audit item 07)", () => {
   it("collects env reads from source and parses declared names", () => {
     expect(scanSource().length).toBeGreaterThan(10);
-    expect(declaredInExample().has("VITE_SUPABASE_URL")).toBe(true);
+    expect(declaredInExample().has("DATABASE_URL")).toBe(true);
     expect(declaredInExample().has("VITE_MOCK_DATA")).toBe(true);
   });
 

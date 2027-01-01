@@ -7,13 +7,6 @@ export class AppError extends Error {
   }
 }
 
-export class SupabaseError extends AppError {
-  constructor(message: string) {
-    super(message, "SUPABASE_ERROR");
-    this.name = "SupabaseError";
-  }
-}
-
 export class ValidationError extends AppError {
   constructor(message: string) {
     super(message, "VALIDATION_ERROR");

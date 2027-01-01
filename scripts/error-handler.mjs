@@ -13,11 +13,11 @@ import {
   dbInsertActivity,
   dbRecall,
   dbRemember,
-  diagnoseSupabaseError,
+  diagnoseStoreError,
   geminiReady,
   createLogger,
-  supabase,
-  supabaseReady,
+  db,
+  dbReady,
 } from "./bot-lib.mjs";
 
 const log = createLogger("error-handler");
@@ -25,10 +25,12 @@ const log = createLogger("error-handler");
 const WINDOW_HOURS = 24;
 
 try {
-  log("🩺 error-handler starting", { supabase: supabaseReady, gemini: geminiReady, blackbox: blackboxReady });
+  log("🩺 error-handler starting", { db: dbReady, gemini: geminiReady, blackbox: blackboxReady });
 
-  if (!supabaseReady) {
-    log("⚠️  Supabase not configured — nothing to monitor. Add repo secrets to enable real runs.");
+  if (!dbReady) {
+    log(
+      "⚠️  Neon database not configured (DATABASE_URL) — nothing to monitor. Add the repo secret to enable real runs.",
+    );
     process.exit(0);
   }
 
@@ -41,7 +43,7 @@ try {
   // Scan ANY failure, not just messages containing "error" — recurring
   // failures like "Unregistered API key" or "fetch failed" never contained
   // that word, so the learning loop never saw its own outages.
-  const { data: incidents, error } = await supabase
+  const { data: incidents, error } = await db
     .from("activity_log")
     .select("message, created_at")
     .gte("created_at", since)
@@ -49,7 +51,7 @@ try {
       "message.ilike.%error%,message.ilike.%fail%,message.ilike.%fatal%,message.ilike.%unregistered%,message.ilike.%denied%,message.ilike.%timeout%",
     );
   if (error) {
-    const diag = diagnoseSupabaseError(error.message);
+    const diag = diagnoseStoreError(error.message);
     throw new Error(`query failed: ${error.message}${diag ? ` | ${diag}` : ""}`);
   }
 
@@ -76,7 +78,7 @@ try {
   let analysis =
     list.length === 0
       ? "All systems nominal. No action required."
-      : `${list.length} incident(s). Rule-based triage: check Supabase connectivity and table constraints.`;
+      : `${list.length} incident(s). Rule-based triage: check Neon connectivity and table constraints.`;
 
   if (list.length && (geminiReady || blackboxReady)) {
     const aiText = await askAI(
@@ -113,7 +115,7 @@ try {
   let qaPassed = 0;
   let qaFailed = 0;
   try {
-    const { data: qaRows, error: qaErr } = await supabase
+    const { data: qaRows, error: qaErr } = await db
       .from("delivery_status")
       .select("id, order_id, client_id, client_name, pack, amount, qa_status")
       .eq("qa_status", "pending")
@@ -139,14 +141,14 @@ try {
         // Check 1 — real paid order behind the delivery row
         let order = null;
         if (d.order_id) {
-          const { data: o } = await supabase.from("orders").select("status, amount").eq("id", d.order_id).maybeSingle();
+          const { data: o } = await db.from("orders").select("status, amount").eq("id", d.order_id).maybeSingle();
           order = o ?? null;
         }
         checks.order_paid = Boolean(order && order.status === "paid");
         // Check 2 — client registered (null client_id = legitimate walk-in)
         checks.client_registered = !d.client_id || true; // walk-ins are valid deliveries
         if (d.client_id) {
-          const { data: c } = await supabase.from("clients").select("id").eq("id", d.client_id).maybeSingle();
+          const { data: c } = await db.from("clients").select("id").eq("id", d.client_id).maybeSingle();
           checks.client_registered = Boolean(c);
         }
         // Check 3 — amount consistent with the pack tier
@@ -162,7 +164,7 @@ try {
         checks.product_operational = productOperational !== false;
 
         const passed = Object.values(checks).every(Boolean);
-        const { error: upErr } = await supabase
+        const { error: upErr } = await db
           .from("delivery_status")
           .update({
             qa_status: passed ? "passed" : "failed",
@@ -203,7 +205,7 @@ try {
   process.exit(0);
 } catch (e) {
   log("❌ fatal:", e.message);
-  const diag = diagnoseSupabaseError(e.message);
+  const diag = diagnoseStoreError(e.message);
   if (diag) log("💡", diag);
   process.exit(0); // never break the workflow
 }

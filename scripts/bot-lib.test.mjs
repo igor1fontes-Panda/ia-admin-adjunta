@@ -25,7 +25,7 @@ vi.mock("@neondatabase/serverless", () => ({
 
 // Keep the other SDK imports inert — no network, no key material.
 vi.mock("@google/genai", () => ({ GoogleGenAI: class {} }));
-vi.mock("@supabase/supabase-js", () => ({ createClient: () => null }));
+vi.mock("@db/db-js", () => ({ createClient: () => null }));
 
 async function freshLib() {
   vi.resetModules();
@@ -42,7 +42,7 @@ beforeEach(() => {
 describe("bot-lib shim: SQL building (zero network)", () => {
   it("builds select with filters, order and limit as parameterized SQL", async () => {
     const lib = await freshLib();
-    const { error } = await lib.supabase
+    const { error } = await lib.db
       .from("leads")
       .select("id, company")
       .eq("status", "new")
@@ -60,7 +60,7 @@ describe("bot-lib shim: SQL building (zero network)", () => {
 
   it("serializes object params for jsonb columns and arrays pass through", async () => {
     const lib = await freshLib();
-    await lib.supabase
+    await lib.db
       .from("agent_memory")
       .select("*")
       .eq("value", { bias: { linkedin: 4 } })
@@ -72,7 +72,7 @@ describe("bot-lib shim: SQL building (zero network)", () => {
 
   it("builds multi-row insert with returning *", async () => {
     const lib = await freshLib();
-    const { data, error } = await lib.supabase.from("leads").insert([
+    const { data, error } = await lib.db.from("leads").insert([
       { company: "Acme", score: 91 },
       { company: "Globex", score: 42 },
     ]);
@@ -85,7 +85,7 @@ describe("bot-lib shim: SQL building (zero network)", () => {
 
   it("upserts agent_memory with the on-conflict learning clause", async () => {
     const lib = await freshLib();
-    await lib.supabase.from("agent_memory").upsert({ agent: "lead_qualifier", key: "channel_bias", value: { x: 1 } });
+    await lib.db.from("agent_memory").upsert({ agent: "lead_qualifier", key: "channel_bias", value: { x: 1 } });
 
     expect(neonCaptures[0].text).toContain('insert into agent_memory ("agent", "key", "value")');
     expect(neonCaptures[0].text).toContain(
@@ -97,7 +97,7 @@ describe("bot-lib shim: SQL building (zero network)", () => {
   it("builds update with filters and returns rows", async () => {
     const lib = await freshLib();
     neonReplies.push([{ id: "l1", score: 95 }]);
-    const { data, error } = await lib.supabase.from("leads").update({ score: 95 }).eq("id", "l1");
+    const { data, error } = await lib.db.from("leads").update({ score: 95 }).eq("id", "l1");
 
     expect(error).toBeNull();
     expect(neonCaptures[0].text).toBe('update leads set "score" = $1 where "id" = $2 returning *');
@@ -108,18 +108,18 @@ describe("bot-lib shim: SQL building (zero network)", () => {
   it("resolves single/maybeSingle to an object instead of an array", async () => {
     const lib = await freshLib();
     neonReplies.push([{ id: "r1" }]);
-    const single = await lib.supabase.from("leads").select("*").eq("id", "r1").single();
+    const single = await lib.db.from("leads").select("*").eq("id", "r1").single();
     expect(single.data).toEqual({ id: "r1" });
 
     neonReplies.push([]); // maybeSingle with no rows → null, no error
-    const maybe = await lib.supabase.from("leads").select("*").eq("id", "gone").maybeSingle();
+    const maybe = await lib.db.from("leads").select("*").eq("id", "gone").maybeSingle();
     expect(maybe.data).toBeNull();
     expect(maybe.error).toBeNull();
   });
 
   it("returns a clean no-op result for empty inserts without touching the driver", async () => {
     const lib = await freshLib();
-    const { data, error } = await lib.supabase.from("leads").insert([]);
+    const { data, error } = await lib.db.from("leads").insert([]);
     expect(data).toEqual([]);
     expect(error).toBeNull();
     expect(neonCaptures).toHaveLength(0);
@@ -128,7 +128,7 @@ describe("bot-lib shim: SQL building (zero network)", () => {
   it("surfaces driver failures as { data: null, error } instead of throwing", async () => {
     const lib = await freshLib();
     neonReplies.push(new Error("password authentication failed for user"));
-    const { data, error } = await lib.supabase.from("leads").select("*");
+    const { data, error } = await lib.db.from("leads").select("*");
     expect(data).toBeNull();
     expect(error?.message).toContain("password authentication failed");
   });
@@ -136,7 +136,7 @@ describe("bot-lib shim: SQL building (zero network)", () => {
   it("refuses to fabricate data when no store is configured", async () => {
     vi.stubEnv("DATABASE_URL", "");
     const lib = await freshLib();
-    const { data, error } = await lib.supabase.from("leads").select("*");
+    const { data, error } = await lib.db.from("leads").select("*");
     expect(data).toBeNull();
     expect(error?.message).toContain("No data store configured");
     expect(neonCaptures).toHaveLength(0);
@@ -158,12 +158,12 @@ describe("bot-lib helpers", () => {
     expect(lib.parseJsonObject("noise [1,2] noise")).toBeNull();
   });
 
-  it("diagnoseSupabaseError maps recurring failures to actionable fixes", async () => {
+  it("diagnoseStoreError maps recurring failures to actionable fixes", async () => {
     const lib = await freshLib();
-    expect(lib.diagnoseSupabaseError("password authentication failed")).toMatch(/POOLED connection string/);
-    expect(lib.diagnoseSupabaseError('relation "leads" does not exist')).toMatch(/drizzle-kit push/);
-    expect(lib.diagnoseSupabaseError("ENOTFOUND host")).toMatch(/network|URL/i);
-    expect(lib.diagnoseSupabaseError("totally unknown failure")).toBeNull();
+    expect(lib.diagnoseStoreError("password authentication failed")).toMatch(/POOLED connection string/);
+    expect(lib.diagnoseStoreError('relation "leads" does not exist')).toMatch(/drizzle-kit push/);
+    expect(lib.diagnoseStoreError("ENOTFOUND host")).toMatch(/network|URL/i);
+    expect(lib.diagnoseStoreError("totally unknown failure")).toBeNull();
   });
 
   it("verifyBotReadiness is honest about missing AI providers and store health", async () => {

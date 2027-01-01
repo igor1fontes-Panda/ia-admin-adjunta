@@ -27,12 +27,12 @@ import {
   dbInsertActivity,
   dbRecall,
   dbRemember,
-  diagnoseSupabaseError,
+  diagnoseStoreError,
   geminiReady,
   createLogger,
   parseJsonObject,
-  supabase,
-  supabaseReady,
+  db,
+  dbReady,
 } from "./bot-lib.mjs";
 
 const log = createLogger("teacher-agent");
@@ -106,9 +106,9 @@ function funnelSnapshot(leadRows, orderRows, clientRows) {
 }
 
 try {
-  log("🎓 teacher-agent starting", { supabase: supabaseReady, gemini: geminiReady, blackbox: blackboxReady });
+  log("🎓 teacher-agent starting", { db: dbReady, gemini: geminiReady, blackbox: blackboxReady });
 
-  if (!supabaseReady) {
+  if (!dbReady) {
     log(
       "⚠️  SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not configured — cannot read real market data. Nothing simulated; add repo secrets to enable real classes.",
     );
@@ -121,17 +121,9 @@ try {
     { data: orderRows, error: orderErr },
     { data: clientRows, error: clientErr },
   ] = await Promise.all([
-    supabase
-      .from("leads")
-      .select("channel, status, niche, created_at")
-      .order("created_at", { ascending: false })
-      .limit(500),
-    supabase.from("orders").select("status, amount, created_at").order("created_at", { ascending: false }).limit(500),
-    supabase
-      .from("clients")
-      .select("plan, mrr, status, created_at")
-      .order("created_at", { ascending: false })
-      .limit(500),
+    db.from("leads").select("channel, status, niche, created_at").order("created_at", { ascending: false }).limit(500),
+    db.from("orders").select("status, amount, created_at").order("created_at", { ascending: false }).limit(500),
+    db.from("clients").select("plan, mrr, status, created_at").order("created_at", { ascending: false }).limit(500),
   ]);
   if (leadErr) throw new Error(`fetch leads: ${leadErr.message}`);
   if (orderErr) log(`orders fetch failed (continuing): ${orderErr.message}`);
@@ -216,7 +208,7 @@ Return STRICT JSON:
   // 4) LOG — the class session, visible in the dashboard Academy
   const summary = `AI Teacher: class session complete — ${taught}/${CURRICULUM.length} students received today's market brief (${snap.leads.total} leads, ${snap.activeClients} clients, MRR ${snap.mrr.toFixed(0)} AOA).`;
   await dbInsertActivity("bot", summary).catch((e) => {
-    const diag = diagnoseSupabaseError(e?.message);
+    const diag = diagnoseStoreError(e?.message);
     log(diag ?? `could not log activity: ${e?.message}`);
   });
 
@@ -224,7 +216,7 @@ Return STRICT JSON:
   process.exit(0);
 } catch (e) {
   log("❌ fatal:", e.message);
-  const diag = diagnoseSupabaseError(e.message);
+  const diag = diagnoseStoreError(e.message);
   if (diag) log("💡", diag);
   await dbInsertActivity("system", `AI Teacher error: ${e.message}`).catch(() => {});
   process.exit(0); // never break the workflow

@@ -24,15 +24,7 @@
  * Safety: read-only over skills.sh (public search API + public repos),
  * read-only over our data; it only appends knowledge to agent_memory.
  */
-import {
-  dbInsertActivity,
-  dbRecall,
-  dbRemember,
-  diagnoseSupabaseError,
-  createLogger,
-  supabase,
-  supabaseReady,
-} from "./bot-lib.mjs";
+import { dbInsertActivity, dbRecall, dbRemember, diagnoseStoreError, createLogger, db, dbReady } from "./bot-lib.mjs";
 
 const log = createLogger("skills-scout");
 import { execFile } from "node:child_process";
@@ -98,9 +90,9 @@ async function fetchSkillContent(source, skillId) {
 }
 
 try {
-  log("🧭 skills-scout starting", { supabase: supabaseReady });
+  log("🧭 skills-scout starting", { db: dbReady });
 
-  if (!supabaseReady) {
+  if (!dbReady) {
     log("⚠️  SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not configured — nothing real to scout for. Nothing simulated.");
     process.exit(0);
   }
@@ -170,7 +162,7 @@ try {
     "bot",
     `Skills scout: searched skills.sh for ${taught} agent(s) — latest techniques recorded in each agent's memory.`,
   ).catch((e) => {
-    const diag = diagnoseSupabaseError(e?.message);
+    const diag = diagnoseStoreError(e?.message);
     log(diag ?? `could not log activity: ${e?.message}`);
   });
 
@@ -178,7 +170,7 @@ try {
   process.exit(0);
 } catch (e) {
   log("❌ fatal:", e.message);
-  const diag = diagnoseSupabaseError(e.message);
+  const diag = diagnoseStoreError(e.message);
   if (diag) log("💡", diag);
   await dbInsertActivity("system", `Skills scout error: ${e.message}`).catch(() => {});
   process.exit(0);
