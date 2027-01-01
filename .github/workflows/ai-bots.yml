@@ -48,7 +48,6 @@ jobs:
           BLACKBOX_API_KEY: ${{ secrets.BLACKBOX_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           LEAD_BOT_MIN_SCORE: "70"
         run: node scripts/lead-hunter.mjs
 
@@ -75,7 +74,6 @@ jobs:
           BLACKBOX_API_KEY: ${{ secrets.BLACKBOX_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/growth-marketing.mjs
 
   teacher:
@@ -101,7 +99,6 @@ jobs:
           BLACKBOX_API_KEY: ${{ secrets.BLACKBOX_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/teacher-agent.mjs
 
   manager:
@@ -127,7 +124,6 @@ jobs:
           BLACKBOX_API_KEY: ${{ secrets.BLACKBOX_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/ops-manager.mjs
 
   skills-scout:
@@ -151,7 +147,6 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/skills-scout.mjs
 
   error-handler:
@@ -177,7 +172,6 @@ jobs:
           BLACKBOX_API_KEY: ${{ secrets.BLACKBOX_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SITE_URL: ${{ vars.SITE_URL }}
         run: node scripts/error-handler.mjs
 
@@ -204,5 +198,4 @@ jobs:
           HUME_API_KEY: ${{ secrets.HUME_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python ai_engine.py
